@@ -12,6 +12,7 @@ public:
         setObjectName("quoteLabel");
         setAlignment(Qt::AlignCenter);
         setWordWrap(true);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setMinimumHeight(120);
         qDebug() << "[CREATE] QuoteLabel";
     }

@@ -25,9 +25,12 @@ MainWindow::MainWindow(QWidget *parent)
                 QStringLiteral("Кто рано встаёт - тому весь день спать хочется."),
                 QStringLiteral("Ради денег люди готовы пойти на всё, даже на работу.")});
     m_layout = new QVBoxLayout(this);
+    m_layout->setContentsMargins(11, 11, 11, 11);
+    m_layout->setSpacing(6);
 
     m_view = new QListView(this);
     m_view->setObjectName("quoteView");
+    m_view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_view->setModel(m_model);
     m_view->setSelectionMode(QAbstractItemView::SingleSelection);
     m_view->setEditTriggers(QAbstractItemView::DoubleClicked);
@@ -41,6 +44,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_visibilityButton->setObjectName("visibilityButton");
     m_autoButton = new QPushButton(QStringLiteral("Автосмена: выкл."), this);
     m_autoButton->setObjectName("autoButton");
+    m_visibilityButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    m_autoButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    buttons->addStretch();
     buttons->addWidget(m_visibilityButton);
     buttons->addWidget(m_autoButton);
     m_layout->addLayout(buttons);
