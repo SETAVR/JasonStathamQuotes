@@ -3,6 +3,7 @@
 
 #include <QDebug>
 #include <QLabel>
+#include <QPainter>
 
 class QuoteLabel : public QLabel
 {
@@ -12,6 +13,7 @@ public:
         setObjectName("quoteLabel");
         setAlignment(Qt::AlignCenter);
         setWordWrap(true);
+        setContentsMargins(12, 12, 12, 12);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setMinimumHeight(120);
         qDebug() << "[CREATE] QuoteLabel";
@@ -20,6 +22,17 @@ public:
     ~QuoteLabel() override
     {
         qDebug() << "[DESTROY] QuoteLabel";
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QLabel::paintEvent(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(QColor("#3498db"), 2));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(QRectF(rect()).adjusted(3, 3, -3, -3), 12, 12);
     }
 };
 
