@@ -48,6 +48,7 @@ private:
     QThread *m_loadThread;
     QuoteLoader *m_loader;
     bool m_closing = false;
+    bool m_storageUsable = true;
 };
 
 #endif

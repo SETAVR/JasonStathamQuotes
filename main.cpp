@@ -4,6 +4,8 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("University");
+    QCoreApplication::setApplicationName("JasonStathamQuotes");
     MainWindow window;
     window.show();
     return app.exec();

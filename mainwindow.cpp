@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "quote_delegate.h"
 #include "quote_loader.h"
+#include "quote_store.h"
 
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -32,6 +33,18 @@ MainWindow::MainWindow(QWidget *parent)
                 QStringLiteral("Если закрыть глаза, становится темно."),
                 QStringLiteral("Кто рано встаёт - тому весь день спать хочется."),
                 QStringLiteral("Ради денег люди готовы пойти на всё, даже на работу.")});
+    QStringList savedQuotes = m_model->stringList();
+    QString storageError;
+    m_storageUsable = QuoteStore::load(savedQuotes, &storageError);
+    if (m_storageUsable) {
+        m_model->setStringList(savedQuotes);
+    } else {
+        QTimer::singleShot(0, this, [this, storageError] {
+            QMessageBox::warning(this, QStringLiteral("Восстановление цитат"),
+                QStringLiteral("Не удалось восстановить цитаты: %1\n"
+                    "Показан исходный список. Файл сохранения не будет перезаписан.").arg(storageError));
+        });
+    }
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(11, 11, 11, 11);
     m_layout->setSpacing(6);
@@ -133,6 +146,15 @@ void MainWindow::shutdownLoader()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    // Потеря фокуса завершает редактирование строки перед сохранением модели.
+    m_view->setFocus();
+    QString error;
+    if (m_storageUsable && !QuoteStore::save(m_model->stringList(), &error)) {
+        QMessageBox::warning(this, QStringLiteral("Сохранение цитат"),
+            QStringLiteral("Не удалось сохранить цитаты: %1").arg(error));
+        event->ignore();
+        return;
+    }
     shutdownLoader();
     event->accept();
 }
