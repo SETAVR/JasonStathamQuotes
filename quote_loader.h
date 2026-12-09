@@ -1,0 +1,19 @@
+#ifndef QUOTE_LOADER_H
+#define QUOTE_LOADER_H
+
+#include <QObject>
+#include <QStringList>
+
+class QuoteLoader : public QObject
+{
+    Q_OBJECT
+public:
+    explicit QuoteLoader(QObject *parent = nullptr) : QObject(parent) {}
+public slots:
+    void load(const QString &path);
+signals:
+    void loaded(const QStringList &quotes);
+    void errorOccurred(const QString &message);
+};
+
+#endif

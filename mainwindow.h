@@ -10,12 +10,22 @@ class QTimer;
 class QVBoxLayout;
 class QStringListModel;
 class QListView;
+class QThread;
+class QCloseEvent;
+class QuoteLoader;
 
 class MainWindow : public QWidget
 {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
+
+signals:
+    void loadQuotesRequested(const QString &path);
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     void showQuote(bool animated = false);
@@ -23,6 +33,8 @@ private:
     void toggleAutoChange();
     void stopAutoChange();
     void updateQuote();
+    void chooseQuotesFile();
+    void shutdownLoader();
 
     QStringListModel *m_model;
     QListView *m_view;
@@ -32,6 +44,10 @@ private:
     QPushButton *m_visibilityButton;
     QPushButton *m_autoButton;
     QTimer *m_timer;
+    QPushButton *m_loadButton;
+    QThread *m_loadThread;
+    QuoteLoader *m_loader;
+    bool m_closing = false;
 };
 
 #endif

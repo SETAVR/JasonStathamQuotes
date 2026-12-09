@@ -1,14 +1,19 @@
 #include "mainwindow.h"
 #include "quote_delegate.h"
+#include "quote_loader.h"
 
+#include <QCloseEvent>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QGraphicsOpacityEffect>
 #include <QListView>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QPropertyAnimation>
 #include <QShortcut>
 #include <QStringListModel>
 #include <QTimer>
+#include <QThread>
 #include <QVBoxLayout>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -47,9 +52,14 @@ MainWindow::MainWindow(QWidget *parent)
     m_visibilityButton->setObjectName("visibilityButton");
     m_autoButton = new QPushButton(QStringLiteral("Автосмена: выкл."), this);
     m_autoButton->setObjectName("autoButton");
+    m_loadButton = new QPushButton(QStringLiteral("Загрузить цитаты"), this);
+    m_loadButton->setObjectName("loadButton");
+    m_loadButton->setToolTip(QStringLiteral("Текстовый файл UTF-8: одна цитата на строку."));
+    m_loadButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_visibilityButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_autoButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     buttons->addStretch();
+    buttons->addWidget(m_loadButton);
     buttons->addWidget(m_visibilityButton);
     buttons->addWidget(m_autoButton);
     m_layout->addLayout(buttons);
@@ -61,6 +71,7 @@ MainWindow::MainWindow(QWidget *parent)
     // The window is the context, so its destruction disconnects the lambdas.
     connect(m_visibilityButton, &QPushButton::clicked, this, [this] { toggleQuote(); });
     connect(m_autoButton, &QPushButton::clicked, this, [this] { toggleAutoChange(); });
+    connect(m_loadButton, &QPushButton::clicked, this, &MainWindow::chooseQuotesFile);
     auto *autoShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Space), this);
     autoShortcut->setObjectName("autoShortcut");
     autoShortcut->setContext(Qt::ApplicationShortcut);
@@ -75,7 +86,65 @@ MainWindow::MainWindow(QWidget *parent)
     // Both the current quote and its list read the same data source.
     connect(m_model, &QStringListModel::dataChanged, this, [this] { updateQuote(); });
 
+    m_loadThread = new QThread(this);
+    m_loadThread->setObjectName("quoteLoadThread");
+    m_loader = new QuoteLoader;
+    m_loader->moveToThread(m_loadThread);
+    connect(m_loadThread, &QThread::finished, m_loader, &QObject::deleteLater);
+    connect(this, &MainWindow::loadQuotesRequested, m_loader, &QuoteLoader::load, Qt::QueuedConnection);
+    connect(m_loader, &QuoteLoader::loaded, this, [this](const QStringList &quotes) {
+        if (m_closing) return;
+        m_loadButton->setEnabled(true);
+        m_loadButton->setText(QStringLiteral("Загрузить цитаты"));
+        if (quotes.isEmpty()) {
+            QMessageBox::information(this, QStringLiteral("Загрузка цитат"),
+                QStringLiteral("В файле нет непустых строк."));
+            return;
+        }
+        const int first = m_model->rowCount();
+        m_model->insertRows(first, static_cast<int>(quotes.size()));
+        for (int i = 0; i < quotes.size(); ++i)
+            m_model->setData(m_model->index(first + i, 0), quotes.at(i), Qt::EditRole);
+    }, Qt::QueuedConnection);
+    connect(m_loader, &QuoteLoader::errorOccurred, this, [this](const QString &message) {
+        if (m_closing) return;
+        m_loadButton->setEnabled(true);
+        m_loadButton->setText(QStringLiteral("Загрузить цитаты"));
+        QMessageBox::warning(this, QStringLiteral("Загрузка цитат"), message);
+    }, Qt::QueuedConnection);
+    m_loadThread->start();
+
     showQuote();
+}
+
+MainWindow::~MainWindow()
+{
+    shutdownLoader();
+}
+
+void MainWindow::shutdownLoader()
+{
+    if (m_closing) return;
+    m_closing = true;
+    m_loadThread->requestInterruption();
+    m_loadThread->quit();
+    m_loadThread->wait();
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    shutdownLoader();
+    event->accept();
+}
+
+void MainWindow::chooseQuotesFile()
+{
+    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Загрузить цитаты"),
+        QString(), QStringLiteral("Текстовые файлы (*.txt);;Все файлы (*)"));
+    if (path.isEmpty() || m_closing) return;
+    m_loadButton->setEnabled(false);
+    m_loadButton->setText(QStringLiteral("Загрузка…"));
+    emit loadQuotesRequested(path);
 }
 
 void MainWindow::showQuote(bool animated)
