@@ -4,6 +4,7 @@
 #include <QHBoxLayout>
 #include <QListView>
 #include <QPushButton>
+#include <QShortcut>
 #include <QStringListModel>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -58,6 +59,11 @@ MainWindow::MainWindow(QWidget *parent)
     // The window is the context, so its destruction disconnects the lambdas.
     connect(m_visibilityButton, &QPushButton::clicked, this, [this] { toggleQuote(); });
     connect(m_autoButton, &QPushButton::clicked, this, [this] { toggleAutoChange(); });
+    auto *autoShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Space), this);
+    autoShortcut->setObjectName("autoShortcut");
+    autoShortcut->setContext(Qt::ApplicationShortcut);
+    autoShortcut->setAutoRepeat(false);
+    connect(autoShortcut, &QShortcut::activated, this, &MainWindow::toggleAutoChange);
     connect(m_timer, &QTimer::timeout, this, [this] {
         if (!m_quoteLabel || m_model->rowCount() == 0) return;
         m_index = (m_index + 1) % m_model->rowCount();
