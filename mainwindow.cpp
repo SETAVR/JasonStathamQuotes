@@ -2,8 +2,10 @@
 #include "quote_delegate.h"
 
 #include <QHBoxLayout>
+#include <QGraphicsOpacityEffect>
 #include <QListView>
 #include <QPushButton>
+#include <QPropertyAnimation>
 #include <QShortcut>
 #include <QStringListModel>
 #include <QTimer>
@@ -76,13 +78,24 @@ MainWindow::MainWindow(QWidget *parent)
     showQuote();
 }
 
-void MainWindow::showQuote()
+void MainWindow::showQuote(bool animated)
 {
     if (m_quoteLabel) return;
     // The label belongs to the window and will also be deleted with it.
     m_quoteLabel = new QuoteLabel(m_model->index(m_index, 0).data().toString(), this);
     m_layout->insertWidget(0, m_quoteLabel.data(), 1);
     m_visibilityButton->setText(QStringLiteral("Скрыть цитату"));
+    if (animated) {
+        auto *opacity = new QGraphicsOpacityEffect(m_quoteLabel.data());
+        m_quoteLabel->setGraphicsEffect(opacity);
+        opacity->setOpacity(0.0);
+        auto *fade = new QPropertyAnimation(opacity, "opacity", m_quoteLabel.data());
+        fade->setDuration(300);
+        fade->setStartValue(0.0);
+        fade->setEndValue(1.0);
+        fade->setEasingCurve(QEasingCurve::OutQuad);
+        fade->start(QAbstractAnimation::DeleteWhenStopped);
+    }
 }
 
 void MainWindow::updateQuote()
@@ -94,7 +107,7 @@ void MainWindow::updateQuote()
 void MainWindow::toggleQuote()
 {
     if (!m_quoteLabel) {
-        showQuote();
+        showQuote(true);
         return;
     }
 

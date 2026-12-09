@@ -18,7 +18,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 
 private:
-    void showQuote();
+    void showQuote(bool animated = false);
     void toggleQuote();
     void toggleAutoChange();
     void stopAutoChange();
