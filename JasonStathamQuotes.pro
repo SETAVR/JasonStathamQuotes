@@ -1,4 +1,4 @@
-QT += widgets
+QT += widgets sql
 CONFIG += c++17 console
 CONFIG -= app_bundle
 TARGET = JasonStathamQuotes

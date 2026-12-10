@@ -15,3 +15,5 @@ Makefile*
 .qmake.stash
 .qmake.cache
 quotes.json
+quotes.db
+quotes.db-*
