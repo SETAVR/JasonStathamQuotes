@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.21)
+project(JasonStathamQuotes VERSION 1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Sql Network)
+qt_standard_project_setup()
+add_library(quotes_core STATIC
+    mainwindow.cpp mainwindow.h quotelabel.h
+    quote_delegate.cpp quote_delegate.h quote_store.cpp quote_store.h
+    quote_loader.cpp quote_loader.h quote_formats.cpp quote_formats.h
+    quote_downloader.cpp quote_downloader.h)
+target_include_directories(quotes_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(quotes_core PUBLIC Qt6::Widgets Qt6::Sql Qt6::Network)
+if(MSVC)
+    target_compile_options(quotes_core PUBLIC /utf-8)
+endif()
+qt_add_executable(JasonStathamQuotes main.cpp)
+target_link_libraries(JasonStathamQuotes PRIVATE quotes_core)
+set_target_properties(JasonStathamQuotes PROPERTIES WIN32_EXECUTABLE TRUE
+    INSTALL_RPATH "$ORIGIN/../lib")
+include(GNUInstallDirs)
+install(TARGETS JasonStathamQuotes RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+qt_generate_deploy_app_script(TARGET JasonStathamQuotes OUTPUT_SCRIPT deploy_script
+    NO_UNSUPPORTED_PLATFORM_ERROR)
+install(SCRIPT ${deploy_script})
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    qt_add_executable(quotes_tests tests/quotes_tests.cpp)
+    target_link_libraries(quotes_tests PRIVATE quotes_core Qt6::Test)
+    add_test(NAME quotes_tests COMMAND quotes_tests)
+    set_tests_properties(quotes_tests PROPERTIES TIMEOUT 90)
+    qt_add_executable(capture_app tests/capture_app.cpp)
+    target_link_libraries(capture_app PRIVATE quotes_core)
+endif()
