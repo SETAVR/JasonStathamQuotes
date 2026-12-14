@@ -34,6 +34,9 @@ private:
     void stopAutoChange();
     void updateQuote();
     void chooseQuotesFile();
+    void addQuote();
+    void removeQuote();
+    void appendQuotes(const QStringList &quotes);
     void shutdownLoader();
 
     QStringListModel *m_model;

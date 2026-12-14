@@ -92,7 +92,6 @@ bool readLegacy(QStringList &quotes, QString *error)
 
 bool writeQuotes(QSqlDatabase &db, const QStringList &quotes, bool initialize, QString *error)
 {
-    if (quotes.isEmpty()) return fail(error, QStringLiteral("Список цитат пуст."));
     if (!db.transaction()) return fail(error, db.lastError().text());
     auto rollback = [&](QString message) {
         if (!db.rollback()) message += QStringLiteral("; ошибка отката: %1").arg(db.lastError().text());
@@ -149,14 +148,12 @@ bool QuoteStore::load(QStringList &quotes, QString *error)
         loaded.append(query.value(1).toString());
     }
     if (query.lastError().isValid()) return fail(error, query.lastError().text());
-    if (loaded.isEmpty()) return fail(error, QStringLiteral("Сохранённый список цитат пуст."));
     quotes = loaded;
     return true;
 }
 
 bool QuoteStore::save(const QStringList &quotes, QString *error)
 {
-    if (quotes.isEmpty()) return fail(error, QStringLiteral("Список цитат пуст."));
     Connection connection;
     if (!connection.open(error)) return false;
     bool initialize;

@@ -5,6 +5,7 @@
 
 #include <QCloseEvent>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QHBoxLayout>
 #include <QGraphicsOpacityEffect>
 #include <QListView>
@@ -48,6 +49,18 @@ MainWindow::MainWindow(QWidget *parent)
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(11, 11, 11, 11);
     m_layout->setSpacing(6);
+
+    auto *actions = new QHBoxLayout;
+    auto *addButton = new QPushButton(QStringLiteral("Добавить"), this);
+    addButton->setObjectName("addButton");
+    auto *removeButton = new QPushButton(QStringLiteral("Удалить"), this);
+    removeButton->setObjectName("removeButton");
+    actions->addWidget(addButton);
+    actions->addWidget(removeButton);
+    actions->addStretch();
+    m_layout->addLayout(actions);
+    connect(addButton, &QPushButton::clicked, this, &MainWindow::addQuote);
+    connect(removeButton, &QPushButton::clicked, this, &MainWindow::removeQuote);
 
     m_view = new QListView(this);
     m_view->setObjectName("quoteView");
@@ -114,10 +127,7 @@ MainWindow::MainWindow(QWidget *parent)
                 QStringLiteral("В файле нет непустых строк."));
             return;
         }
-        const int first = m_model->rowCount();
-        m_model->insertRows(first, static_cast<int>(quotes.size()));
-        for (int i = 0; i < quotes.size(); ++i)
-            m_model->setData(m_model->index(first + i, 0), quotes.at(i), Qt::EditRole);
+        appendQuotes(quotes);
     }, Qt::QueuedConnection);
     connect(m_loader, &QuoteLoader::errorOccurred, this, [this](const QString &message) {
         if (m_closing) return;
@@ -174,6 +184,7 @@ void MainWindow::showQuote(bool animated)
     if (m_quoteLabel) return;
     // The label belongs to the window and will also be deleted with it.
     m_quoteLabel = new QuoteLabel(m_model->index(m_index, 0).data().toString(), this);
+    updateQuote();
     m_layout->insertWidget(0, m_quoteLabel.data(), 1);
     m_visibilityButton->setText(QStringLiteral("Скрыть цитату"));
     if (animated) {
@@ -192,7 +203,8 @@ void MainWindow::showQuote(bool animated)
 void MainWindow::updateQuote()
 {
     if (m_quoteLabel)
-        m_quoteLabel->setText(m_model->index(m_index, 0).data().toString());
+        m_quoteLabel->setText(m_model->rowCount() ? m_model->index(m_index, 0).data().toString()
+            : QStringLiteral("Список цитат пуст."));
 }
 
 void MainWindow::toggleQuote()
@@ -213,6 +225,7 @@ void MainWindow::toggleQuote()
 
 void MainWindow::toggleAutoChange()
 {
+    if (m_model->rowCount() == 0) return;
     if (m_timer->isActive()) {
         stopAutoChange();
     } else {
@@ -228,4 +241,44 @@ void MainWindow::stopAutoChange()
     m_timer->stop();
     m_autoButton->setText(QStringLiteral("Автосмена: выкл."));
     qDebug() << "[TIMER] Stopped";
+}
+
+void MainWindow::appendQuotes(const QStringList &quotes)
+{
+    const int first = m_model->rowCount();
+    m_model->insertRows(first, static_cast<int>(quotes.size()));
+    for (int i = 0; i < quotes.size(); ++i)
+        m_model->setData(m_model->index(first + i, 0), quotes.at(i), Qt::EditRole);
+    updateQuote();
+}
+
+void MainWindow::addQuote()
+{
+    bool ok;
+    const QString text = QInputDialog::getText(this, QStringLiteral("Добавить цитату"),
+        QStringLiteral("Текст цитаты:"), QLineEdit::Normal, QString(), &ok).trimmed();
+    if (!ok) return;
+    if (text.isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("Цитата"), QStringLiteral("Введите текст цитаты."));
+        return;
+    }
+    appendQuotes({text});
+    m_view->setCurrentIndex(m_model->index(m_model->rowCount() - 1, 0));
+}
+
+void MainWindow::removeQuote()
+{
+    const auto index = m_view->currentIndex();
+    if (!index.isValid() || !m_view->selectionModel()->hasSelection()) {
+        QMessageBox::information(this, QStringLiteral("Удаление"), QStringLiteral("Выберите цитату в списке."));
+        return;
+    }
+    if (QMessageBox::question(this, QStringLiteral("Удаление"), QStringLiteral("Удалить выбранную цитату?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    const int row = index.row();
+    m_model->removeRow(row);
+    if (row < m_index) --m_index;
+    if (m_index >= m_model->rowCount()) m_index = 0;
+    if (!m_model->rowCount()) stopAutoChange();
+    updateQuote();
 }
