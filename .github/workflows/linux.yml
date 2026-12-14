@@ -1,0 +1,40 @@
+name: Linux build, tests and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: System dependencies
+        run: sudo apt-get update && sudo apt-get install -y ninja-build xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libegl1 libopengl0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          cache: true
+      - name: Configure and build
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build
+      - name: Tests and native X11 screenshot
+        run: |
+          mkdir -p docs/screenshots
+          xvfb-run -a ctest --test-dir build --output-on-failure | tee test-results-linux.txt
+          set -o pipefail
+          QUOTES_SCREENSHOT="$PWD/docs/screenshots/linux.png" xvfb-run -a ./build/capture_app 2>&1 | tee launch-linux.txt
+      - name: Deploy
+        run: |
+          cmake --install build --prefix "$PWD/dist/linux"
+          cp packaging/run.sh dist/linux/
+          chmod +x dist/linux/run.sh
+          cp docs/linux-runtime.md dist/linux/README.md
+          timeout 5s xvfb-run -a env -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u LD_LIBRARY_PATH ./dist/linux/run.sh > deployed-linux.txt 2>&1 || test "$?" = 124
+          tar -czf JasonStathamQuotes-linux-v1.0.tar.gz -C dist/linux .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: |
+            dist/linux/
+            docs/screenshots/linux.png
+            *linux.txt
+            JasonStathamQuotes-linux-v1.0.tar.gz
