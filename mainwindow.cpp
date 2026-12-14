@@ -2,6 +2,7 @@
 #include "quote_delegate.h"
 #include "quote_loader.h"
 #include "quote_store.h"
+#include "quote_downloader.h"
 
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -13,6 +14,10 @@
 #include <QPushButton>
 #include <QPropertyAnimation>
 #include <QShortcut>
+#include <QSettings>
+#include <QCoreApplication>
+#include <QFileInfo>
+#include <QLineEdit>
 #include <QStringListModel>
 #include <QTimer>
 #include <QThread>
@@ -57,6 +62,10 @@ MainWindow::MainWindow(QWidget *parent)
     removeButton->setObjectName("removeButton");
     actions->addWidget(addButton);
     actions->addWidget(removeButton);
+    m_networkButton = new QPushButton(QStringLiteral("Загрузить по ссылке"), this);
+    m_networkButton->setObjectName("networkButton");
+    actions->addWidget(m_networkButton);
+    connect(m_networkButton, &QPushButton::clicked, this, &MainWindow::chooseQuotesUrl);
     actions->addStretch();
     m_layout->addLayout(actions);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addQuote);
@@ -80,7 +89,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_autoButton->setObjectName("autoButton");
     m_loadButton = new QPushButton(QStringLiteral("Загрузить цитаты"), this);
     m_loadButton->setObjectName("loadButton");
-    m_loadButton->setToolTip(QStringLiteral("Текстовый файл UTF-8: одна цитата на строку."));
+    m_loadButton->setToolTip(QStringLiteral("Загрузка цитат из TXT, JSON или XML."));
     m_loadButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_visibilityButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_autoButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -118,10 +127,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_loader->moveToThread(m_loadThread);
     connect(m_loadThread, &QThread::finished, m_loader, &QObject::deleteLater);
     connect(this, &MainWindow::loadQuotesRequested, m_loader, &QuoteLoader::load, Qt::QueuedConnection);
+    connect(this, &MainWindow::parseDownloadedQuotes, m_loader, &QuoteLoader::loadData, Qt::QueuedConnection);
     connect(m_loader, &QuoteLoader::loaded, this, [this](const QStringList &quotes) {
         if (m_closing) return;
-        m_loadButton->setEnabled(true);
-        m_loadButton->setText(QStringLiteral("Загрузить цитаты"));
+        setImportBusy(false);
         if (quotes.isEmpty()) {
             QMessageBox::information(this, QStringLiteral("Загрузка цитат"),
                 QStringLiteral("В файле нет непустых строк."));
@@ -131,11 +140,26 @@ MainWindow::MainWindow(QWidget *parent)
     }, Qt::QueuedConnection);
     connect(m_loader, &QuoteLoader::errorOccurred, this, [this](const QString &message) {
         if (m_closing) return;
-        m_loadButton->setEnabled(true);
-        m_loadButton->setText(QStringLiteral("Загрузить цитаты"));
+        setImportBusy(false);
         QMessageBox::warning(this, QStringLiteral("Загрузка цитат"), message);
     }, Qt::QueuedConnection);
     m_loadThread->start();
+    m_downloader = new QuoteDownloader(this);
+    connect(m_downloader, &QuoteDownloader::downloaded, this, [this](const QByteArray &data, const QString &format) {
+        if (!m_closing) emit parseDownloadedQuotes(data, format);
+    });
+    connect(m_downloader, &QuoteDownloader::errorOccurred, this, [this](const QString &message) {
+        if (m_closing) return;
+        setImportBusy(false);
+        QMessageBox::warning(this, QStringLiteral("Загрузка по ссылке"), message);
+    });
+
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+        QCoreApplication::organizationName(), QCoreApplication::applicationName());
+    m_lastDirectory = settings.value("import/directory").toString();
+    m_lastUrl = settings.value("import/url",
+        "https://raw.githubusercontent.com/SETAVR/JasonStathamQuotes/main/docs/examples/quotes.json").toString();
+    restoreGeometry(settings.value("window/geometry").toByteArray());
 
     showQuote();
 }
@@ -149,6 +173,7 @@ void MainWindow::shutdownLoader()
 {
     if (m_closing) return;
     m_closing = true;
+    m_downloader->cancel();
     m_loadThread->requestInterruption();
     m_loadThread->quit();
     m_loadThread->wait();
@@ -165,6 +190,12 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+        QCoreApplication::organizationName(), QCoreApplication::applicationName());
+    settings.setValue("window/geometry", saveGeometry());
+    settings.setValue("import/directory", m_lastDirectory);
+    settings.setValue("import/url", m_lastUrl);
+    settings.sync();
     shutdownLoader();
     event->accept();
 }
@@ -172,11 +203,29 @@ void MainWindow::closeEvent(QCloseEvent *event)
 void MainWindow::chooseQuotesFile()
 {
     const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Загрузить цитаты"),
-        QString(), QStringLiteral("Текстовые файлы (*.txt);;Все файлы (*)"));
+        m_lastDirectory, QStringLiteral("Цитаты (*.txt *.json *.xml);;Все файлы (*)"));
     if (path.isEmpty() || m_closing) return;
-    m_loadButton->setEnabled(false);
-    m_loadButton->setText(QStringLiteral("Загрузка…"));
+    m_lastDirectory = QFileInfo(path).absolutePath();
+    setImportBusy(true);
     emit loadQuotesRequested(path);
+}
+
+void MainWindow::setImportBusy(bool busy)
+{
+    m_loadButton->setEnabled(!busy);
+    m_networkButton->setEnabled(!busy);
+    m_loadButton->setText(busy ? QStringLiteral("Загрузка…") : QStringLiteral("Загрузить цитаты"));
+}
+
+void MainWindow::chooseQuotesUrl()
+{
+    bool ok;
+    const QString url = QInputDialog::getText(this, QStringLiteral("Загрузить по ссылке"),
+        QStringLiteral("Ссылка HTTP/HTTPS на JSON или XML:"), QLineEdit::Normal, m_lastUrl, &ok).trimmed();
+    if (!ok || m_closing) return;
+    m_lastUrl = url;
+    setImportBusy(true);
+    m_downloader->fetch(QUrl(url));
 }
 
 void MainWindow::showQuote(bool animated)

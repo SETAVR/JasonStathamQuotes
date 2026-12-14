@@ -14,6 +14,12 @@ qrc_*
 Makefile*
 .qmake.stash
 .qmake.cache
-quotes.json
+/quotes.json
 quotes.db
 quotes.db-*
+dist/windows/*
+dist/linux/*
+!dist/windows/README.md
+!dist/linux/README.md
+*.zip
+*.tar.gz

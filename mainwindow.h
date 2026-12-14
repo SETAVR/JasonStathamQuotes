@@ -13,6 +13,7 @@ class QListView;
 class QThread;
 class QCloseEvent;
 class QuoteLoader;
+class QuoteDownloader;
 
 class MainWindow : public QWidget
 {
@@ -23,6 +24,7 @@ public:
 
 signals:
     void loadQuotesRequested(const QString &path);
+    void parseDownloadedQuotes(const QByteArray &data, const QString &format);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -37,6 +39,8 @@ private:
     void addQuote();
     void removeQuote();
     void appendQuotes(const QStringList &quotes);
+    void chooseQuotesUrl();
+    void setImportBusy(bool busy);
     void shutdownLoader();
 
     QStringListModel *m_model;
@@ -50,6 +54,10 @@ private:
     QPushButton *m_loadButton;
     QThread *m_loadThread;
     QuoteLoader *m_loader;
+    QuoteDownloader *m_downloader;
+    QPushButton *m_networkButton;
+    QString m_lastDirectory;
+    QString m_lastUrl;
     bool m_closing = false;
     bool m_storageUsable = true;
 };

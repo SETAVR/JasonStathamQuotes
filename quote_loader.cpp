@@ -1,4 +1,5 @@
 #include "quote_loader.h"
+#include "quote_formats.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -19,6 +20,13 @@ void QuoteLoader::load(const QString &path)
         return;
     }
     QTextStream stream(&file);
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    if (suffix == "json" || suffix == "xml") {
+        const QByteArray data = file.readAll();
+        if (file.error() != QFileDevice::NoError) emit errorOccurred(file.errorString());
+        else loadData(data, suffix);
+        return;
+    }
     stream.setEncoding(QStringConverter::Utf8);
     QStringList quotes;
     while (!stream.atEnd()) {
@@ -31,4 +39,13 @@ void QuoteLoader::load(const QString &path)
         return;
     }
     if (!QThread::currentThread()->isInterruptionRequested()) emit loaded(quotes);
+}
+
+void QuoteLoader::loadData(const QByteArray &data, const QString &format)
+{
+    if (QThread::currentThread()->isInterruptionRequested()) return;
+    QStringList quotes; QString error;
+    const bool ok = QuoteFormats::parse(data, format, quotes, &error);
+    if (QThread::currentThread()->isInterruptionRequested()) return;
+    if (ok) emit loaded(quotes); else emit errorOccurred(error);
 }
