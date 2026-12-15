@@ -1,0 +1,3 @@
+Packaged Windows application stayed alive without Qt SDK in PATH.
+Qt DLLs loaded from dist/windows/bin; qwindows and qsqlite loaded from dist/windows/plugins.
+Hidden smoke-test process stopped after verification. Normal close and persistence are covered by Qt Test.

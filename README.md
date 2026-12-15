@@ -1,8 +1,50 @@
 # Библиотека цитат Джейсона Стейтема
 
-Сквозной проект по дисциплине «Основы кроссплатформенного программирования»: одно окно со списком девяти шуточных цитат, показом текущей цитаты и двумя кнопками.
+Сквозной проект по дисциплине «Основы кроссплатформенного программирования». Приложение Qt/C++ для просмотра, добавления, редактирования и удаления шуточных цитат. Поддерживает автосмену, импорт TXT/JSON/XML и HTTP/HTTPS, хранит библиотеку в SQLite, настройки — через QSettings.
 
-Для запуска откройте `JasonStathamQuotes.pro` в Qt Creator, выберите комплект Qt Widgets с поддержкой C++17, соберите и запустите проект.
+## Установка и запуск v1.0
+
+Скачайте архив для своей ОС из [релиза v1.0](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.0) и распакуйте целиком. Qt включён в дистрибутив.
+
+- Windows x64: `bin/JasonStathamQuotes.exe`.
+- Ubuntu 22.04 x86_64, X11: `chmod +x run.sh bin/JasonStathamQuotes`, затем `./run.sh`. [Зависимости Linux](docs/linux-runtime.md).
+
+## Сборка и тесты
+
+CMake 3.21+, Qt 6.8.3 (Widgets, Sql, Network, Test), C++17:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="путь/к/Qt"
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+cmake --install build --config Release --prefix "полный/путь/dist/windows"
+```
+
+В Linux префикс установки — `dist/linux`; скопируйте туда `packaging/run.sh`. Подробности и подготовка окружения — в руководстве разработчика. Сохранена также сборка через `JasonStathamQuotes.pro`.
+
+## Документация
+
+- [Руководство пользователя](docs/user-guide.md)
+- [Руководство разработчика и диаграмма архитектуры](docs/developer-guide.md)
+- [Описание тестов и демонстрация](docs/testing.md)
+- [Соответствие этапам семестра](docs/checkpoints.md)
+- [История версий](CHANGELOG.md)
+- [Отчёт по лабораторной № 18 (Word)](docs/lab18-report.docx)
+- [Презентация защиты, 6 слайдов](docs/project-presentation.pptx)
+
+## Финальная интеграция — лабораторная № 18
+
+Добавлены недостающие операции CRUD, HTTP/HTTPS-загрузка JSON/XML, настройки окна и импорта. Существующее окно, рамка, редактор, автосмена, анимация и SQLite сохранены. Сборка переведена на CMake, добавлены Qt Test/CTest, deploy Windows/Linux и автоматическая проверка Ubuntu.
+
+**Windows:**
+
+![Финальная версия Windows](docs/screenshots/windows.png)
+
+**Ubuntu 22.04, X11 — запуск в GitHub Actions с Xvfb:**
+
+![Финальная версия Linux](docs/screenshots/linux.png)
+
+Ниже сохранены отчёты и скриншоты предыдущих этапов разработки.
 
 ## Из лабораторной № 2 — «Дерево объектов Qt и автоматическое удаление виджетов»
 

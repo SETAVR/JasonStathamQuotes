@@ -1,0 +1,3 @@
+[CREATE] QuoteLabel
+Platform: "xcb" OS: "Ubuntu 22.04.5 LTS"
+[DESTROY] QuoteLabel
