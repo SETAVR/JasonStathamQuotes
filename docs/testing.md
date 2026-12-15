@@ -19,6 +19,8 @@ Windows: Qt 6.8.3, MSVC x64, нативная платформа `windows`. Ит
 
 [Запуск Linux в GitHub Actions](https://github.com/SETAVR/JasonStathamQuotes/actions/runs/49351531472): сборка, CTest, скриншот, deploy, запуск упакованного бинарного файла с очищенными путями Qt SDK. Логи сохранены в [docs/test-results](test-results/). Снимки Linux получены при реальном запуске Qt на Ubuntu с виртуальным экраном, а не на локальном Linux-компьютере.
 
+[Повторная проверка окончательного deploy](https://github.com/SETAVR/JasonStathamQuotes/actions/runs/49539010533) также завершилась успешно. Из этого прогона получен Linux-архив релиза v1.0; CTest Windows после финальной сборки — 1/1 passed.
+
 ## Сценарий демонстрации на двух ОС
 
 1. Распаковать дистрибутив. Windows: `bin/JasonStathamQuotes.exe`; Linux: `./run.sh`.
