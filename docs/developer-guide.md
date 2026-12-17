@@ -29,25 +29,6 @@ ctest --test-dir build -C Release --output-on-failure
 | UdpDialog + UdpChat | Обмен выбранной цитатой, поиск соседей, ACK и согласие получателя. |
 | QSettings | Геометрия окна и параметры импорта. |
 
-```mermaid
-flowchart TD
-    User[Пользователь] --> Window[MainWindow]
-    Window --> View[QListView + QuoteDelegate]
-    View <--> Model[QStringListModel]
-    Model --> Label[QuoteLabel / QPainter]
-    Window --> UDP[UdpDialog / UdpChat]
-    UDP -->|цитата с согласия| Window
-    Window -->|экспорт| Formats
-    Window --> Store[QuoteStore / SQLite]
-    Window --> Settings[QSettings / INI]
-    Window --> HTTP[QuoteDownloader / HTTP]
-    HTTP -->|данные| Worker[QuoteLoader / QThread]
-    Window -->|путь файла| Worker
-    Worker --> Formats[QuoteFormats / JSON и XML]
-    Worker -->|queued signal| Window
-    Window -->|добавление строк| Model
-```
-
 ![Диаграмма компонентов](architecture.png)
 
 Дерево QObject отвечает за время жизни GUI. Динамическая метка удаляется через `deleteLater()`, указатель — QPointer. Таймер, события клавиатуры и QPropertyAnimation работают в GUI-потоке. Для появления используется QGraphicsOpacityEffect, длительность — 300 мс. Импорт передаётся рабочему объекту через queued-соединения; модель меняется только в GUI-потоке. При закрытии запрос сети отменяется, потоку отправляется прерывание, затем выполняются `quit()` и `wait()`.
@@ -91,18 +72,5 @@ Qt deployment API вызывается установочным сценарие
 - eventFilter списка обрабатывает Delete. Редактор строки сохраняет обычное поведение Delete.
 - Константы таймера, анимации, сетевых лимитов и рамки вынесены из исполняемых выражений.
 - [Visual Studio](visual-studio.md): CMake-пресеты либо генерация решения через Prepare-VisualStudio.cmd; CMake задаёт стартовый проект и выполняет windeployqt после сборки EXE.
-
-```mermaid
-sequenceDiagram
-    participant A as Первый экземпляр
-    participant B as Второй экземпляр
-    A->>B: hello (UDP broadcast, общий порт)
-    B->>A: hello_ack (личный порт)
-    A->>B: msg (цитата, UUID сообщения)
-    B->>A: ack
-    B->>B: Подтверждение пользователем
-    B->>B: Добавление в QStringListModel
-    B->>B: SQLite при закрытии окна
-```
 
 Теги v1.0 и v1.1 обозначают реальные версии. История не переписывается для имитации отсутствующих этапов или дат. Вклад перечислен по лабораторным в docs/checkpoints.md.
