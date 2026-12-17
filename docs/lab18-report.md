@@ -75,7 +75,7 @@ Ubuntu, X11/Xvfb:
 
 Для Windows распаковать архив целиком и запустить bin/JasonStathamQuotes.exe. Для Linux выполнить chmod +x run.sh bin/JasonStathamQuotes и ./run.sh. Qt-библиотеки и плагины включены в дистрибутив. Системные зависимости Linux указаны в руководстве.
 
-Из Visual Studio: выполнить Prepare-VisualStudio.cmd, открыть созданное решение out/vs/JasonStathamQuotes.sln или .slnx, выбрать Release x64 и стартовый проект JasonStathamQuotes. Ctrl+F5 запускает приложение; F5 — отладчик. Также поддержано открытие папки с CMake-пресетом. На момент проверки установленная IDE потребовала перезагрузку после обновления; сборка MSBuild проверяется отдельно от запуска оболочки IDE.
+Из Visual Studio: выполнить Prepare-VisualStudio.cmd, открыть созданное решение out/vs/JasonStathamQuotes.sln или .slnx, выбрать Release x64 и стартовый проект JasonStathamQuotes. Ctrl+F5 запускает приложение; F5 — отладчик. Также поддержано открытие папки с CMake-пресетом. После перезагрузки проверены открытие решения и запуск приложения по F5 из Visual Studio в конфигурации Release x64.
 
 ### 4.4. Проверки
 

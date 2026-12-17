@@ -2,5 +2,5 @@ Visual Studio 18 2026 / MSBuild 18.14 / Qt 6.8.3 MSVC x64.
 Prepare-VisualStudio.cmd: PASS, native solution out/vs/JasonStathamQuotes.slnx generated and Release built.
 PowerShell helper: PASS.
 Solution EXE: PASS with Qt removed from PATH; all Qt DLLs loaded from out/vs/Release.
-Visual Studio UI requested reboot after its update; interactive F5 remains to be verified after reboot.
+After user reboot: native solution opened in Visual Studio Insiders; Release x64 selected; F5 launched JasonStathamQuotes.exe under debugger. PASS: main window, nine quotes and controls displayed.
 CMake windows-local preset rebuilt with current MSVC 14.52: PASS, CTest 1/1 passed.
