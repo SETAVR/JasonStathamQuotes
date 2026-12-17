@@ -18,6 +18,7 @@ if(MSVC)
 endif()
 qt_add_executable(JasonStathamQuotes main.cpp)
 target_link_libraries(JasonStathamQuotes PRIVATE quotes_core)
+set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT JasonStathamQuotes)
 set_target_properties(JasonStathamQuotes PROPERTIES WIN32_EXECUTABLE TRUE
     INSTALL_RPATH "$ORIGIN/../lib")
 if(WIN32)
