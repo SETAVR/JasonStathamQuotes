@@ -23,3 +23,6 @@ dist/linux/*
 !dist/linux/README.md
 *.zip
 *.tar.gz
+out/
+.vs/
+CMakeUserPresets.json

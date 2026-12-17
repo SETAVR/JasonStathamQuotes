@@ -20,6 +20,14 @@
 #include "quote_loader.h"
 #include "quote_downloader.h"
 #include "quote_store.h"
+#include "network/udpchat.h"
+#include "udp_dialog.h"
+#include <QUdpSocket>
+#include <QProcess>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QListWidget>
+#include <QSpinBox>
 
 class Checks : public QObject {
     Q_OBJECT
@@ -42,6 +50,51 @@ private slots:
         QVERIFY(!QuoteFormats::parse("<quotes version=\"1\"><quote>A</quotes>","xml",result,&error));
         QCOMPARE(result,before);
         QVERIFY(!QuoteFormats::parse("<quotes version=\"2\"/>","xml",result,&error));
+    }
+    void exportRoundTrip() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); QString error; QStringList result;
+        const QStringList source{QStringLiteral("Цитата <&> \"текст\""), QStringLiteral("Строка\nс переносом"), QStringLiteral("Повтор"), QStringLiteral("Повтор")};
+        for (const auto &format : QStringList{"json", "xml"}) {
+            const auto path = dir.filePath("quotes." + format);
+            QVERIFY2(QuoteFormats::save(path, format, source, &error), qPrintable(error));
+            QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly));
+            QVERIFY(QuoteFormats::parse(file.readAll(), format, result, &error)); QCOMPARE(result, source); file.close();
+            QVERIFY(QuoteFormats::save(path, format, {}, &error)); QVERIFY(file.open(QIODevice::ReadOnly));
+            QVERIFY(QuoteFormats::parse(file.readAll(), format, result, &error)); QVERIFY(result.isEmpty());
+        }
+        QVERIFY(!QuoteFormats::save(dir.path(), "json", source, &error)); QVERIFY(!error.isEmpty());
+    }
+    void udpExchangeAndTimeout() {
+        auto freePort = [] { QUdpSocket s; s.bind(QHostAddress::AnyIPv4, 0, QUdpSocket::DontShareAddress); return s.localPort(); };
+        UdpChat a, b; const auto pa = freePort(); auto pb = freePort(); while (pb == pa) pb = freePort();
+        QString error; QVERIFY(a.start("First", pa, &error)); QVERIFY(b.start("Second", pb, &error));
+        QSignalSpy received(&b, &UdpChat::messageReceived), confirmed(&a, &UdpChat::deliveryConfirmed);
+        const QString text = QStringLiteral("Если закрыть глаза, становится темно.");
+        const auto id = a.sendMessage(QHostAddress::LocalHost, pb, text, true, &error);
+        QVERIFY(!id.isEmpty()); QTRY_COMPARE(received.size(), 1); QTRY_COMPARE(confirmed.size(), 1);
+        QCOMPARE(received[0][1].toString(), text); QCOMPARE(confirmed[0][0].toString(), id);
+        UdpChat occupied; QVERIFY(!occupied.start("Third", pa, &error));
+        QVERIFY(a.sendMessage(QHostAddress::LocalHost, pb, QString(2000, QChar('x')), true, &error).isEmpty());
+        QUdpSocket silent; QVERIFY(silent.bind(QHostAddress::LocalHost, 0));
+        QSignalSpy timeout(&a, &UdpChat::deliveryTimedOut);
+        QVERIFY(!a.sendMessage(QHostAddress::LocalHost, silent.localPort(), text, true, &error).isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(timeout.size(), 1, 5000);
+    }
+    void udpDialogAcceptance() {
+        QUdpSocket portPicker; QVERIFY(portPicker.bind(QHostAddress::AnyIPv4, 0)); const auto port = portPicker.localPort(); portPicker.close();
+        UdpDialog dialog(QStringLiteral("Цитата")); dialog.show();
+        dialog.findChild<QSpinBox *>("udpPort")->setValue(port);
+        dialog.findChild<QPushButton *>("udpStart")->click();
+        QSignalSpy accepted(&dialog, &UdpDialog::quoteAccepted);
+        UdpChat sender; QVERIFY(portPicker.bind(QHostAddress::AnyIPv4, 0)); const auto senderPort = portPicker.localPort(); portPicker.close();
+        QString error; QVERIFY(sender.start("Reader", senderPort, &error));
+        QTimer closer; closer.setInterval(30);
+        connect(&closer, &QTimer::timeout, &dialog, [] {
+            if (auto *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) question->button(QMessageBox::Yes)->click();
+        }); closer.start();
+        QVERIFY(!sender.sendMessage(QHostAddress::LocalHost, port, QStringLiteral("Полученная цитата"), true, &error).isEmpty());
+        QTRY_COMPARE(accepted.size(), 1); QCOMPARE(accepted[0][0].toString(), QStringLiteral("Полученная цитата"));
+        dialog.findChild<QPushButton *>("udpStop")->click(); dialog.close();
     }
     void sqliteRoundTripAndEmpty() {
         QString error; QStringList result;
@@ -150,5 +203,6 @@ int main(int argc,char **argv) {
     QFile::remove(s.fileName()); return result;
 }
 #include "quotes_tests.moc"
+
 
 
