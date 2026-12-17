@@ -39,10 +39,11 @@ jobs:
           tar -czf JasonStathamQuotes-linux-v1.1.tar.gz -C dist/linux .
       - name: Run distribution without Qt SDK in a clean container
         run: |
-          docker run --rm -v "$PWD/dist/linux:/app:ro" ubuntu:22.04 bash -c '
-            apt-get update -qq && apt-get install -y -qq xvfb xauth libglib2.0-0 libegl1 libopengl0 libgl1 libfontconfig1 libdbus-1-3 libx11-xcb1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 ca-certificates > /dev/null &&
-            (timeout 5s xvfb-run -a /app/run.sh; status=$?; test "$status" = 124)
-          ' > clean-container-linux.txt 2>&1
+          docker run --rm -e LANG=C.UTF-8 -v "$PWD/dist/linux:/app:ro" ubuntu:22.04 bash -c '
+            apt-get update -qq && apt-get install -y -qq xvfb xauth libglib2.0-0 libxcb-randr0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-render0 libxcb-xkb1 libegl1 libopengl0 libgl1 libfontconfig1 libdbus-1-3 libx11-xcb1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 ca-certificates > /dev/null &&
+            LD_LIBRARY_PATH=/app/lib ldd /app/plugins/platforms/libqxcb.so &&
+            (timeout 5s xvfb-run -a /app/run.sh; status=$?; test "$status" = 124 && echo "PASS: distribution remained running without Qt SDK")
+          ' > clean-container-linux.txt 2>&1 || { cat clean-container-linux.txt; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
