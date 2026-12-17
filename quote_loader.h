@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QStringList>
 
+// Worker для чтения файлов и разбора данных; GUI-модель изменяет получатель сигнала.
 class QuoteLoader : public QObject
 {
     Q_OBJECT

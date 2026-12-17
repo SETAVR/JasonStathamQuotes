@@ -3,6 +3,7 @@
 
 #include <QStringList>
 
+// Хранилище SQLite: миграция старого JSON и транзакционная запись списка.
 class QuoteStore
 {
 public:

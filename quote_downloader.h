@@ -6,6 +6,7 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
+// Асинхронная HTTP-загрузка с ограничением размера и отменой при закрытии.
 class QuoteDownloader : public QObject
 {
     Q_OBJECT

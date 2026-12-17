@@ -15,6 +15,7 @@ class QCloseEvent;
 class QuoteLoader;
 class QuoteDownloader;
 
+// Главное окно: общая модель цитат, управление импортом, обменом и сохранением.
 class MainWindow : public QWidget
 {
     Q_OBJECT
@@ -28,6 +29,7 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void showQuote(bool animated = false);
@@ -36,6 +38,8 @@ private:
     void stopAutoChange();
     void updateQuote();
     void chooseQuotesFile();
+    void exportQuotes();
+    void exchangeQuotes();
     void addQuote();
     void removeQuote();
     void appendQuotes(const QStringList &quotes);

@@ -3,6 +3,8 @@
 #include "quote_loader.h"
 #include "quote_store.h"
 #include "quote_downloader.h"
+#include "quote_formats.h"
+#include "udp_dialog.h"
 
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -18,16 +20,26 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QLineEdit>
+#include <QKeyEvent>
 #include <QStringListModel>
 #include <QTimer>
 #include <QThread>
 #include <QVBoxLayout>
 
+namespace {
+constexpr int WINDOW_WIDTH = 720;
+constexpr int WINDOW_HEIGHT = 500;
+constexpr int LAYOUT_MARGIN = 11;
+constexpr int LAYOUT_SPACING = 6;
+constexpr int QUOTE_INTERVAL_MS = 5000;
+constexpr int FADE_DURATION_MS = 300;
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QWidget(parent)
 {
     setWindowTitle(QStringLiteral("Библиотека цитат Джейсона Стейтема"));
-    resize(720, 500);
+    resize(WINDOW_WIDTH, WINDOW_HEIGHT);
     m_model = new QStringListModel(this);
     m_model->setObjectName("quoteModel");
     m_model->setStringList({QStringLiteral("Упал - вставай. Встал - упай. Чокопай"),
@@ -52,8 +64,8 @@ MainWindow::MainWindow(QWidget *parent)
         });
     }
     m_layout = new QVBoxLayout(this);
-    m_layout->setContentsMargins(11, 11, 11, 11);
-    m_layout->setSpacing(6);
+    m_layout->setContentsMargins(LAYOUT_MARGIN, LAYOUT_MARGIN, LAYOUT_MARGIN, LAYOUT_MARGIN);
+    m_layout->setSpacing(LAYOUT_SPACING);
 
     auto *actions = new QHBoxLayout;
     auto *addButton = new QPushButton(QStringLiteral("Добавить"), this);
@@ -65,6 +77,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_networkButton = new QPushButton(QStringLiteral("Загрузить по ссылке"), this);
     m_networkButton->setObjectName("networkButton");
     actions->addWidget(m_networkButton);
+    auto *exportButton = new QPushButton(QStringLiteral("Экспорт"), this);
+    exportButton->setObjectName("exportButton"); actions->addWidget(exportButton);
+    connect(exportButton, &QPushButton::clicked, this, &MainWindow::exportQuotes);
+    auto *udpButton = new QPushButton(QStringLiteral("Обмен UDP"), this);
+    udpButton->setObjectName("udpButton"); actions->addWidget(udpButton);
+    connect(udpButton, &QPushButton::clicked, this, &MainWindow::exchangeQuotes);
     connect(m_networkButton, &QPushButton::clicked, this, &MainWindow::chooseQuotesUrl);
     actions->addStretch();
     m_layout->addLayout(actions);
@@ -75,6 +93,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_view->setObjectName("quoteView");
     m_view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_view->setModel(m_model);
+    m_view->installEventFilter(this);
     m_view->setSelectionMode(QAbstractItemView::SingleSelection);
     m_view->setEditTriggers(QAbstractItemView::DoubleClicked);
     m_view->setWordWrap(true);
@@ -101,7 +120,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_timer = new QTimer(this);
     m_timer->setObjectName("quoteTimer");
-    m_timer->setInterval(5000);
+    m_timer->setInterval(QUOTE_INTERVAL_MS);
 
     // The window is the context, so its destruction disconnects the lambdas.
     connect(m_visibilityButton, &QPushButton::clicked, this, [this] { toggleQuote(); });
@@ -164,11 +183,51 @@ MainWindow::MainWindow(QWidget *parent)
     showQuote();
 }
 
+// Delete обрабатывается только для списка; внутри редактора строка редактируется обычно.
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_view && event->type() == QEvent::KeyPress) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        if (key->key() == Qt::Key_Delete && key->modifiers() == Qt::NoModifier) {
+            removeQuote(); return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+// Сохраняем снимок модели отдельно от рабочей SQLite-базы.
+void MainWindow::exportQuotes()
+{
+    QString selectedFilter;
+    QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Экспорт цитат"), m_lastDirectory,
+        QStringLiteral("JSON (*.json);;XML (*.xml)"), &selectedFilter);
+    if (path.isEmpty()) return;
+    const QString format = selectedFilter.startsWith("XML") ? "xml" : "json";
+    if (!path.endsWith("." + format, Qt::CaseInsensitive)) path += "." + format;
+    QString error;
+    if (!QuoteFormats::save(path, format, m_model->stringList(), &error)) {
+        QMessageBox::warning(this, QStringLiteral("Экспорт"), error); return;
+    }
+    m_lastDirectory = QFileInfo(path).absolutePath();
+}
+
+// UDP переносит одну выбранную цитату, не заменяя библиотеку получателя.
+void MainWindow::exchangeQuotes()
+{
+    const auto current = m_view->currentIndex();
+    const auto quote = current.isValid() ? current.data().toString()
+        : m_model->index(m_index, 0).data().toString();
+    UdpDialog dialog(quote, this);
+    connect(&dialog, &UdpDialog::quoteAccepted, this, [this](const QString &text) { appendQuotes({text}); });
+    dialog.exec();
+}
+
 MainWindow::~MainWindow()
 {
     shutdownLoader();
 }
 
+// Отмена сети и ожидание завершения worker перед уничтожением окна.
 void MainWindow::shutdownLoader()
 {
     if (m_closing) return;
@@ -179,6 +238,7 @@ void MainWindow::shutdownLoader()
     m_loadThread->wait();
 }
 
+// Сохранение завершённой правки; при ошибке БД окно остаётся открытым.
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     // Потеря фокуса завершает редактирование строки перед сохранением модели.
@@ -200,6 +260,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     event->accept();
 }
 
+// Выбор файла и передача пути рабочему потоку.
 void MainWindow::chooseQuotesFile()
 {
     const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Загрузить цитаты"),
@@ -228,6 +289,7 @@ void MainWindow::chooseQuotesUrl()
     m_downloader->fetch(QUrl(url));
 }
 
+// Создание дочерней метки; при повторном показе запускается анимация.
 void MainWindow::showQuote(bool animated)
 {
     if (m_quoteLabel) return;
@@ -241,7 +303,7 @@ void MainWindow::showQuote(bool animated)
         m_quoteLabel->setGraphicsEffect(opacity);
         opacity->setOpacity(0.0);
         auto *fade = new QPropertyAnimation(opacity, "opacity", m_quoteLabel.data());
-        fade->setDuration(300);
+        fade->setDuration(FADE_DURATION_MS);
         fade->setStartValue(0.0);
         fade->setEndValue(1.0);
         fade->setEasingCurve(QEasingCurve::OutQuad);
@@ -249,6 +311,7 @@ void MainWindow::showQuote(bool animated)
     }
 }
 
+// Чтение текущей строки из единой модели, включая пустую библиотеку.
 void MainWindow::updateQuote()
 {
     if (m_quoteLabel)
@@ -256,6 +319,7 @@ void MainWindow::updateQuote()
             : QStringLiteral("Список цитат пуст."));
 }
 
+// Скрытие удаляет метку отложенно и останавливает автосмену.
 void MainWindow::toggleQuote()
 {
     if (!m_quoteLabel) {
@@ -272,6 +336,7 @@ void MainWindow::toggleQuote()
     m_visibilityButton->setText(QStringLiteral("Показать цитату"));
 }
 
+// Переключение таймера без запуска на пустой библиотеке.
 void MainWindow::toggleAutoChange()
 {
     if (m_model->rowCount() == 0) return;
@@ -292,6 +357,7 @@ void MainWindow::stopAutoChange()
     qDebug() << "[TIMER] Stopped";
 }
 
+// Добавление строк без замены уже существующей библиотеки.
 void MainWindow::appendQuotes(const QStringList &quotes)
 {
     const int first = m_model->rowCount();
@@ -315,6 +381,7 @@ void MainWindow::addQuote()
     m_view->setCurrentIndex(m_model->index(m_model->rowCount() - 1, 0));
 }
 
+// Удаление выбранной строки с подтверждением и коррекцией индекса.
 void MainWindow::removeQuote()
 {
     const auto index = m_view->currentIndex();

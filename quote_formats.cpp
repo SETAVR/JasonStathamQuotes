@@ -3,7 +3,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QXmlStreamReader>
+#include <QXmlStreamWriter>
+#include <QSaveFile>
 
+// Проверка формата до изменения результата: ошибка не оставляет частичный импорт.
 bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringList &quotes, QString *error)
 {
     auto fail = [&](const QString &message) { if (error) *error = message; return false; };
@@ -33,5 +36,29 @@ bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringL
         if (xml.hasError()) return fail(xml.errorString());
     } else return fail(QStringLiteral("Поддерживаются JSON и XML."));
     quotes = loaded;
+    return true;
+}
+
+// Сериализация полного списка и атомарная замена экспортируемого файла.
+bool QuoteFormats::save(const QString &path, const QString &format, const QStringList &quotes, QString *error)
+{
+    auto fail = [error](const QString &message) { if (error) *error = message; return false; };
+    QByteArray bytes;
+    if (format.toLower() == "json") {
+        QJsonArray array;
+        for (const auto &quote : quotes) array.append(quote);
+        bytes = QJsonDocument(QJsonObject{{"formatVersion", 1}, {"quotes", array}}).toJson();
+    } else if (format.toLower() == "xml") {
+        QXmlStreamWriter xml(&bytes);
+        xml.setAutoFormatting(true); xml.writeStartDocument();
+        xml.writeStartElement("quotes"); xml.writeAttribute("version", "1");
+        for (const auto &quote : quotes) xml.writeTextElement("quote", quote);
+        xml.writeEndElement(); xml.writeEndDocument();
+        if (xml.hasError()) return fail(QStringLiteral("Не удалось сформировать XML."));
+    } else return fail(QStringLiteral("Поддерживаются JSON и XML."));
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+        return fail(QStringLiteral("Не удалось сохранить файл: %1").arg(file.errorString()));
+    if (error) error->clear();
     return true;
 }
