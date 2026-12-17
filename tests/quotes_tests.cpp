@@ -195,8 +195,8 @@ private slots:
         QTest::keyClick(view, Qt::Key_Space, Qt::ControlModifier); QVERIFY(!w.findChild<QTimer *>("quoteTimer")->isActive());
         const auto path = dir.filePath("exported.json"); QTimer picker; picker.setInterval(30);
         connect(&picker, &QTimer::timeout, &w, [&] {
-            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
-                dialog->selectFile(path); QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
+            if (auto *dialog = w.findChild<QFileDialog *>()) {
+                dialog->findChild<QLineEdit *>("fileNameEdit")->setText(path); QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
             }
         }); picker.start(); w.findChild<QPushButton *>("exportButton")->click(); picker.stop();
         QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly)); QStringList quotes; QString error;

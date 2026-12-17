@@ -1,0 +1,16 @@
+# Qt 6.8.3 / Ubuntu 22.04: X11 screen initialization sends padding bytes.
+# Restrict suppression to this observed external-library stack; application
+# reads/writes, invalid frees and leaks remain checked.
+{
+   qt_xcb_screen_initialization_padding
+   Memcheck:Param
+   writev(vector[...])
+   fun:__writev
+   fun:writev
+   obj:*/libxcb.so.*
+   obj:*/libxcb.so.*
+   obj:*/libxcb.so.*
+   obj:*/libxcb.so.*
+   fun:xcb_wait_for_reply
+   obj:*/libQt6XcbQpa.so.*
+}

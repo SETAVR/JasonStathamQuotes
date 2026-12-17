@@ -5,6 +5,10 @@
 #include <QDir>
 #include <QDebug>
 #include <QSysInfo>
+#include "udp_dialog.h"
+#include <QSpinBox>
+#include <QPushButton>
+#include <QUdpSocket>
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
@@ -15,7 +19,15 @@ int main(int argc, char **argv)
     qInfo() << "Platform:" << QGuiApplication::platformName() << "OS:" << QSysInfo::prettyProductName();
     QTimer::singleShot(1000, &window, [&] {
         const QString path = qEnvironmentVariable("QUOTES_SCREENSHOT");
-        const bool ok = !path.isEmpty() && window.grab().save(path);
+        bool ok = !path.isEmpty() && window.grab().save(path);
+        const auto udpPath = qEnvironmentVariable("QUOTES_UDP_SCREENSHOT");
+        if (!udpPath.isEmpty()) {
+            UdpDialog dialog(QStringLiteral("Если закрыть глаза, становится темно."), &window);
+            QUdpSocket picker; picker.bind(QHostAddress::AnyIPv4, 0); const auto port = picker.localPort(); picker.close();
+            dialog.findChild<QSpinBox *>("udpPort")->setValue(port);
+            dialog.show(); dialog.findChild<QPushButton *>("udpStart")->click();
+            QCoreApplication::processEvents(); ok = dialog.grab().save(udpPath) && ok;
+        }
         window.close();
         app.exit(ok ? 0 : 1);
     });
