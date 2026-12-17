@@ -28,6 +28,8 @@
 #include <QJsonObject>
 #include <QListWidget>
 #include <QSpinBox>
+#include <QFileDialog>
+#include <QGraphicsOpacityEffect>
 
 class Checks : public QObject {
     Q_OBJECT
@@ -179,6 +181,35 @@ private slots:
         QCOMPARE(restored.findChild<QStringListModel *>("quoteModel")->index(0,0).data().toString(),QString("Saved quote"));
         QCOMPARE(restored.size(),QSize(800,600)); QVERIFY(restored.close());
     }
+    void completeGuiWorkflow() {
+        QTemporaryDir dir; MainWindow w; w.show(); w.activateWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto *view = w.findChild<QListView *>("quoteView");
+        auto *model = w.findChild<QStringListModel *>("quoteModel");
+        view->setCurrentIndex(model->index(0, 0)); view->setFocus(); view->edit(model->index(0, 0));
+        auto *editor = view->findChild<QLineEdit *>(); QVERIFY(editor);
+        editor->setText(QStringLiteral("Редактирование через делегат")); QTest::keyClick(editor, Qt::Key_Return);
+        QTRY_COMPARE(model->index(0, 0).data().toString(), QStringLiteral("Редактирование через делегат"));
+        view->setFocus(); QTest::keyClick(view, Qt::Key_Space, Qt::ControlModifier);
+        QTRY_VERIFY(w.findChild<QTimer *>("quoteTimer")->isActive());
+        QTest::keyClick(view, Qt::Key_Space, Qt::ControlModifier); QVERIFY(!w.findChild<QTimer *>("quoteTimer")->isActive());
+        const auto path = dir.filePath("exported.json"); QTimer picker; picker.setInterval(30);
+        connect(&picker, &QTimer::timeout, &w, [&] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->selectFile(path); QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
+            }
+        }); picker.start(); w.findChild<QPushButton *>("exportButton")->click(); picker.stop();
+        QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly)); QStringList quotes; QString error;
+        QVERIFY(QuoteFormats::parse(file.readAll(), "json", quotes, &error)); QCOMPARE(quotes, model->stringList());
+        w.findChild<QPushButton *>("visibilityButton")->click();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        w.findChild<QPushButton *>("visibilityButton")->click();
+        auto *effect = w.findChild<QGraphicsOpacityEffect *>(); QVERIFY(effect);
+        QTRY_VERIFY(effect->opacity() > 0.99);
+        QTimer::singleShot(50, [] { if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
+        view->setCurrentIndex(model->index(0, 0)); view->setFocus(); QTest::keyClick(view, Qt::Key_Delete);
+        QCOMPARE(model->rowCount(), 8); QVERIFY(w.close());
+    }
     void visibilityAndTimer() {
         MainWindow window; window.show();
         auto *timer=window.findChild<QTimer *>("quoteTimer");
@@ -193,6 +224,7 @@ private slots:
     }
 };
 int main(int argc,char **argv) {
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc,argv);
     QCoreApplication::setOrganizationName("QuotesTests");
     QCoreApplication::setApplicationName("Tests_"+QString::number(QCoreApplication::applicationPid()));
