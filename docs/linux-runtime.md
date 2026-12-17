@@ -12,5 +12,5 @@ chmod +x run.sh bin/JasonStathamQuotes
 В минимальной Ubuntu установите системные зависимости:
 
 ```sh
-sudo apt install libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libegl1 libopengl0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0
+sudo apt install libglib2.0-0 libegl1 libopengl0 libgl1 libfontconfig1 libdbus-1-3 libx11-xcb1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 ca-certificates
 ```

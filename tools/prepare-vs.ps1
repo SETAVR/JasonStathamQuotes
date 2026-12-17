@@ -19,7 +19,7 @@ $generator = if ($major -ge 18) { 'Visual Studio 18 2026' } else { 'Visual Studi
 $cmake = Join-Path $vsPath 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe'
 if (-not (Test-Path -LiteralPath $cmake)) { throw 'Visual Studio CMake tools are missing.' }
 $redistRoot = Join-Path $vsPath 'VC/Redist/MSVC'
-$redist = Get-ChildItem -LiteralPath $redistRoot -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$redist = Get-ChildItem -LiteralPath $redistRoot -Directory | Where-Object Name -Match '^\d+\.\d+\.\d+$' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if ($redist) { $env:VCToolsRedistDir = $redist.FullName }
 & $cmake -S $sourceDir -B $buildDir -G $generator -A x64 "-DCMAKE_GENERATOR_INSTANCE=$vsPath,version=$($installation.installationVersion)" "-DCMAKE_PREFIX_PATH=$QtDir"
 if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed.' }
