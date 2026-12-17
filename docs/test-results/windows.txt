@@ -2,6 +2,9 @@
 Config: Using QtTest library 6.8.3, Qt 6.8.3 (x86_64-little_endian-llp64 shared (dynamic) release build; by MSVC 2022), windows 10
 PASS   : Checks::initTestCase()
 PASS   : Checks::formats()
+PASS   : Checks::exportRoundTrip()
+PASS   : Checks::udpExchangeAndTimeout()
+PASS   : Checks::udpDialogAcceptance()
 PASS   : Checks::sqliteRoundTripAndEmpty()
 PASS   : Checks::sqliteRollback()
 PASS   : Checks::legacyMigration()
@@ -12,6 +15,14 @@ QDEBUG : Checks::crudAndSettings() [DESTROY] QuoteLabel
 QDEBUG : Checks::crudAndSettings() [CREATE] QuoteLabel
 QDEBUG : Checks::crudAndSettings() [DESTROY] QuoteLabel
 PASS   : Checks::crudAndSettings()
+QDEBUG : Checks::completeGuiWorkflow() [CREATE] QuoteLabel
+QDEBUG : Checks::completeGuiWorkflow() [TIMER] Started, interval: 5000
+QDEBUG : Checks::completeGuiWorkflow() [TIMER] Stopped
+QDEBUG : Checks::completeGuiWorkflow() [TIMER] Stopped
+QDEBUG : Checks::completeGuiWorkflow() [DESTROY] QuoteLabel
+QDEBUG : Checks::completeGuiWorkflow() [CREATE] QuoteLabel
+QDEBUG : Checks::completeGuiWorkflow() [DESTROY] QuoteLabel
+PASS   : Checks::completeGuiWorkflow()
 QDEBUG : Checks::visibilityAndTimer() [CREATE] QuoteLabel
 QDEBUG : Checks::visibilityAndTimer() [TIMER] Started, interval: 5000
 QDEBUG : Checks::visibilityAndTimer() [TIMER] Stopped
@@ -20,5 +31,5 @@ QDEBUG : Checks::visibilityAndTimer() [CREATE] QuoteLabel
 QDEBUG : Checks::visibilityAndTimer() [DESTROY] QuoteLabel
 PASS   : Checks::visibilityAndTimer()
 PASS   : Checks::cleanupTestCase()
-Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 499ms
+Totals: 14 passed, 0 failed, 0 skipped, 0 blacklisted, 4484ms
 ********* Finished testing of Checks *********

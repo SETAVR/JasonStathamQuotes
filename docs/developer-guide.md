@@ -26,6 +26,7 @@ ctest --test-dir build -C Release --output-on-failure
 | QuoteFormats | Проверка структуры и версии форматов до изменения результата. |
 | QuoteDownloader | Асинхронный HTTP/HTTPS через QNetworkAccessManager. |
 | QuoteStore | SQLite, транзакции, миграция прежнего JSON. |
+| UdpDialog + UdpChat | Обмен выбранной цитатой, поиск соседей, ACK и согласие получателя. |
 | QSettings | Геометрия окна и параметры импорта. |
 
 ```mermaid
@@ -34,6 +35,9 @@ flowchart TD
     Window --> View[QListView + QuoteDelegate]
     View <--> Model[QStringListModel]
     Model --> Label[QuoteLabel / QPainter]
+    Window --> UDP[UdpDialog / UdpChat]
+    UDP -->|цитата с согласия| Window
+    Window -->|экспорт| Formats
     Window --> Store[QuoteStore / SQLite]
     Window --> Settings[QSettings / INI]
     Window --> HTTP[QuoteDownloader / HTTP]
@@ -77,4 +81,28 @@ chmod +x dist/linux/run.sh
 
 Qt deployment API вызывается установочным сценарием CMake; пути EXE заключены в кавычки, чтобы поддержать пробелы в каталоге проекта. В Windows используются windeployqt, `bin/qt.conf` и `plugins`; при упаковке включается Microsoft Visual C++ Runtime из каталога Redist MSVC. Linux содержит `bin`, `lib`, `plugins` и `run.sh`. Не копируйте только EXE или бинарный файл Linux: нужны библиотеки и плагины, в том числе QSQLITE и платформенный плагин. Тестовые исполняемые файлы в дистрибутив не входят.
 
-Перед релизом: сборка, CTest, запуск упакованного приложения, скриншоты двух ОС, проверка документации, затем тег v1.0. Бинарные каталоги исключены из Git; готовые архивы прикреплены к релизу.
+Перед релизом: сборка, CTest, запуск упакованного приложения, скриншоты двух ОС, проверка документации, затем тег новой версии (текущий — v1.1). Бинарные каталоги исключены из Git; готовые архивы прикреплены к релизу.
+
+## Дополнения v1.1
+
+- QuoteFormats::save формирует JSON или XML и записывает файл через QSaveFile. Экспорт отделён от SQLite и не заменяет рабочую базу.
+- UdpDialog показывает выбранную цитату и управляет сетевым сеансом. Принятая цитата добавляется в общую модель только после согласия пользователя.
+- network/UdpChat использует отдельные личный и общий сокеты, UUID, hello/hello_ack, msg/ack/bye. ACK подтверждает приём пакета; решение пользователя о сохранении принимается отдельно. Размер пакета — до 1400 байт, ожидание ACK — 3 секунды.
+- eventFilter списка обрабатывает Delete. Редактор строки сохраняет обычное поведение Delete.
+- Константы таймера, анимации, сетевых лимитов и рамки вынесены из исполняемых выражений.
+- [Visual Studio](visual-studio.md): CMake-пресеты либо генерация решения через Prepare-VisualStudio.cmd; CMake задаёт стартовый проект и выполняет windeployqt после сборки EXE.
+
+```mermaid
+sequenceDiagram
+    participant A as Первый экземпляр
+    participant B as Второй экземпляр
+    A->>B: hello (UDP broadcast, общий порт)
+    B->>A: hello_ack (личный порт)
+    A->>B: msg (цитата, UUID сообщения)
+    B->>A: ack
+    B->>B: Подтверждение пользователем
+    B->>B: Добавление в QStringListModel
+    B->>B: SQLite при закрытии окна
+```
+
+Теги v1.0 и v1.1 обозначают реальные версии. История не переписывается для имитации отсутствующих этапов или дат. Вклад перечислен по лабораторным в docs/checkpoints.md.

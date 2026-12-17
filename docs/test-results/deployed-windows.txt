@@ -1,3 +1,9 @@
-Packaged Windows application stayed alive without Qt SDK in PATH.
-Qt DLLs loaded from dist/windows/bin; qwindows and qsqlite loaded from dist/windows/plugins.
-Hidden smoke-test process stopped after verification. Normal close and persistence are covered by Qt Test.
+Version: v1.1
+Windows x64 standalone distribution: PASS
+PATH contains only Windows and System32; QT_PLUGIN_PATH and QML2_IMPORT_PATH unset.
+Process remained running. Qt modules loaded from the distribution:
+C:\Users\Max\Desktop\MY\1sem\2.Основы крос плат прог()\сквозной\dist\windows\bin\Qt6Sql.dll
+C:\Users\Max\Desktop\MY\1sem\2.Основы крос плат прог()\сквозной\dist\windows\bin\Qt6Widgets.dll
+C:\Users\Max\Desktop\MY\1sem\2.Основы крос плат прог()\сквозной\dist\windows\bin\Qt6Network.dll
+C:\Users\Max\Desktop\MY\1sem\2.Основы крос плат прог()\сквозной\dist\windows\bin\Qt6Core.dll
+C:\Users\Max\Desktop\MY\1sem\2.Основы крос плат прог()\сквозной\dist\windows\bin\Qt6Gui.dll
