@@ -24,7 +24,11 @@ jobs:
           QUOTES_SCREENSHOT="$PWD/docs/screenshots/linux.png" xvfb-run -a ./build/capture_app 2>&1 | tee launch-linux.txt
       - name: Memory check
         run: |
+          set +e
           xvfb-run -a valgrind --leak-check=full --show-leak-kinds=definite --errors-for-leak-kinds=definite --error-exitcode=99 --log-file=memory-linux.txt ./build/quotes_tests
+          result=$?
+          cat memory-linux.txt
+          exit "$result"
       - name: Deploy
         run: |
           cmake --install build --prefix "$PWD/dist/linux"
@@ -34,6 +38,7 @@ jobs:
           timeout 5s xvfb-run -a env -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u LD_LIBRARY_PATH ./dist/linux/run.sh > deployed-linux.txt 2>&1 || test "$?" = 124
           tar -czf JasonStathamQuotes-linux-v1.1.tar.gz -C dist/linux .
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: linux-release
           path: |
