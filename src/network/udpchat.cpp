@@ -134,6 +134,7 @@ bool UdpChat::send(const QJsonObject &packet, const QHostAddress &address, quint
     return true;
 }
 
+// Обнаружение использует общий порт, сообщения идут на личные порты.
 void UdpChat::discover()
 {
     if (!isRunning()) return;
@@ -144,6 +145,7 @@ void UdpChat::discover()
     emit logLine(QStringLiteral("[DISCOVER] объявление отправлено: %1 из %2 адресов").arg(sent).arg(targets.size()));
 }
 
+// Соседи уведомляются о штатном завершении сеанса.
 void UdpChat::sendBye()
 {
     const QJsonObject packet{{"type", "bye"}, {"id", m_id}, {"name", m_name}};
@@ -153,6 +155,7 @@ void UdpChat::sendBye()
     emit logLine(QStringLiteral("[BYE] отправлено прощание"));
 }
 
+// Проверяем адрес и размер до отправки и ожидаем ACK по UUID.
 QString UdpChat::sendMessage(const QHostAddress &address, quint16 port, const QString &text,
                             bool requestAck, QString *error)
 {

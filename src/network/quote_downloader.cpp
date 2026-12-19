@@ -9,6 +9,7 @@ constexpr int TRANSFER_TIMEOUT_MS = 15000;
 }
 
 QuoteDownloader::QuoteDownloader(QObject *parent) : QObject(parent), m_network(new QNetworkAccessManager(this)) {}
+// HTTP-запрос асинхронен; размер и время ответа ограничены.
 void QuoteDownloader::fetch(const QUrl &url)
 {
     if (m_reply) return;
@@ -38,6 +39,7 @@ void QuoteDownloader::fetch(const QUrl &url)
         else emit downloaded(data, format);
     });
 }
+// Отмена отсоединяет обработчики до уничтожения окна.
 void QuoteDownloader::cancel()
 {
     if (!m_reply) return;

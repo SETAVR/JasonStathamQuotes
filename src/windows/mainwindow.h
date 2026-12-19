@@ -14,6 +14,11 @@ class QThread;
 class QCloseEvent;
 class QuoteLoader;
 class QuoteDownloader;
+class QuoteFilterModel;
+class QLineEdit;
+class QComboBox;
+class QStatusBar;
+class QAction;
 
 // Главное окно: общая модель цитат, управление импортом, обменом и сохранением.
 class MainWindow : public QWidget
@@ -32,6 +37,9 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
+    void setupCommands();
+    bool saveLibrary(bool notify = false);
+    void updateStatus();
     void showQuote(bool animated = false);
     void toggleQuote();
     void toggleAutoChange();
@@ -49,6 +57,15 @@ private:
 
     QStringListModel *m_model;
     QListView *m_view;
+    QuoteFilterModel *m_proxy;
+    QLineEdit *m_search;
+    QComboBox *m_category;
+    QComboBox *m_sort;
+    QStatusBar *m_status = nullptr;
+    QTimer *m_saveTimer;
+    QAction *m_importAction;
+    QAction *m_urlAction;
+    bool m_dirty = false;
     int m_index = 0;
     QPointer<QuoteLabel> m_quoteLabel;
     QVBoxLayout *m_layout;

@@ -1,4 +1,5 @@
 #include "udp_dialog.h"
+#include "app_log.h"
 #include "network/udpchat.h"
 #include "network/protocol.h"
 #include <QLineEdit>
@@ -11,16 +12,25 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 
+namespace {
+constexpr int DIALOG_WIDTH = 650;
+constexpr int DIALOG_HEIGHT = 510;
+constexpr int MAX_NAME_LENGTH = 40;
+constexpr int MIN_CHAT_PORT = 1024;
+constexpr int MAX_CHAT_PORT = 65535;
+constexpr int SECOND_CHAT_PORT = 45456;
+}
+
 UdpDialog::UdpDialog(const QString &quote, QWidget *parent)
     : QDialog(parent), m_chat(new UdpChat(this)), m_quote(quote)
 {
-    setWindowTitle(QStringLiteral("Обмен цитатами по UDP")); resize(650, 510);
+    setWindowTitle(QStringLiteral("Обмен цитатами по UDP")); resize(DIALOG_WIDTH, DIALOG_HEIGHT);
     auto *root = new QVBoxLayout(this);
     auto *preview = new QLabel(QStringLiteral("Цитата для отправки: %1").arg(quote.isEmpty() ? QStringLiteral("не выбрана") : quote), this);
     preview->setWordWrap(true); preview->setTextFormat(Qt::PlainText); root->addWidget(preview);
     auto *row = new QHBoxLayout;
-    m_name = new QLineEdit(QStringLiteral("Читатель"), this); m_name->setMaxLength(40); m_name->setObjectName("udpName");
-    m_port = new QSpinBox(this); m_port->setRange(1024, 65535); m_port->setValue(Protocol::DEFAULT_CHAT_PORT); m_port->setObjectName("udpPort");
+    m_name = new QLineEdit(QStringLiteral("Читатель"), this); m_name->setMaxLength(MAX_NAME_LENGTH); m_name->setObjectName("udpName");
+    m_port = new QSpinBox(this); m_port->setRange(MIN_CHAT_PORT, MAX_CHAT_PORT); m_port->setValue(Protocol::DEFAULT_CHAT_PORT); m_port->setObjectName("udpPort");
     m_start = new QPushButton(QStringLiteral("Запустить"), this); m_start->setObjectName("udpStart");
     m_stop = new QPushButton(QStringLiteral("Остановить"), this); m_stop->setObjectName("udpStop");
     row->addWidget(new QLabel(QStringLiteral("Имя:"), this)); row->addWidget(m_name, 1);
@@ -30,7 +40,7 @@ UdpDialog::UdpDialog(const QString &quote, QWidget *parent)
     m_find = new QPushButton(QStringLiteral("Найти соседей"), this); root->addWidget(m_find);
     auto *target = new QHBoxLayout;
     m_address = new QLineEdit("127.0.0.1", this); m_address->setObjectName("udpAddress");
-    m_targetPort = new QSpinBox(this); m_targetPort->setRange(1024, 65535); m_targetPort->setValue(45456); m_targetPort->setObjectName("udpTargetPort");
+    m_targetPort = new QSpinBox(this); m_targetPort->setRange(MIN_CHAT_PORT, MAX_CHAT_PORT); m_targetPort->setValue(SECOND_CHAT_PORT); m_targetPort->setObjectName("udpTargetPort");
     m_send = new QPushButton(QStringLiteral("Отправить цитату"), this); m_send->setObjectName("udpSend");
     target->addWidget(new QLabel(QStringLiteral("Адресат:"), this)); target->addWidget(m_address, 1); target->addWidget(m_targetPort); target->addWidget(m_send); root->addLayout(target);
     m_status = new QLabel(this); m_status->setWordWrap(true); m_status->setObjectName("udpStatus"); root->addWidget(m_status);
@@ -77,10 +87,16 @@ UdpDialog::UdpDialog(const QString &quote, QWidget *parent)
     setRunning(false);
 }
 UdpDialog::~UdpDialog() { m_chat->stop(); }
+// Состояние кнопок соответствует состоянию сокетов.
 void UdpDialog::setRunning(bool running)
 {
     m_start->setEnabled(!running); m_stop->setEnabled(running); m_name->setEnabled(!running); m_port->setEnabled(!running);
     m_find->setEnabled(running); m_send->setEnabled(running && !m_quote.isEmpty());
     m_status->setText(running ? QStringLiteral("Приём включён на порту %1").arg(m_chat->chatPort()) : QStringLiteral("Сеть остановлена"));
 }
-void UdpDialog::log(const QString &message) { m_log->appendPlainText(message); }
+// Сетевые события видны в диалоге и в пользовательском лог-файле.
+void UdpDialog::log(const QString &message)
+{
+    m_log->appendPlainText(message);
+    AppLog::write(QStringLiteral("UDP: %1").arg(message));
+}

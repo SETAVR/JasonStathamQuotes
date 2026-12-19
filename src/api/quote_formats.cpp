@@ -21,7 +21,7 @@ bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringL
             return fail(QStringLiteral("Ожидались formatVersion: 1 и массив quotes."));
         for (const auto &value : obj["quotes"].toArray()) {
             if (!value.isString()) return fail(QStringLiteral("Цитата должна быть строкой."));
-            if (!value.toString().trimmed().isEmpty()) loaded.append(value.toString().trimmed());
+            loaded.append(value.toString());
         }
     } else if (format.toLower() == "xml") {
         QXmlStreamReader xml(data);
@@ -29,8 +29,8 @@ bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringL
             return fail(QStringLiteral("Ожидался корневой элемент quotes с version=1."));
         while (xml.readNextStartElement()) {
             if (xml.name() != u"quote") return fail(QStringLiteral("Ожидался элемент quote."));
-            const QString text = xml.readElementText().trimmed();
-            if (!text.isEmpty()) loaded.append(text);
+            const QString text = xml.readElementText();
+            loaded.append(text);
         }
         while (!xml.atEnd()) xml.readNext();
         if (xml.hasError()) return fail(xml.errorString());

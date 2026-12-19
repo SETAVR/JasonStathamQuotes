@@ -1,22 +1,33 @@
 cmake_minimum_required(VERSION 3.21)
-project(JasonStathamQuotes VERSION 1.1 LANGUAGES CXX)
+project(JasonStathamQuotes VERSION 1.2 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Sql Network)
 qt_standard_project_setup()
 add_library(quotes_core STATIC
-    mainwindow.cpp mainwindow.h quotelabel.h
-    quote_delegate.cpp quote_delegate.h quote_store.cpp quote_store.h
-    quote_loader.cpp quote_loader.h quote_formats.cpp quote_formats.h
-    quote_downloader.cpp quote_downloader.h)
-target_sources(quotes_core PRIVATE udp_dialog.cpp udp_dialog.h
-    network/udpchat.cpp network/udpchat.h network/protocol.cpp network/protocol.h)
-target_include_directories(quotes_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    src/windows/mainwindow.cpp src/windows/mainwindow.h
+    src/windows/udp_dialog.cpp src/windows/udp_dialog.h
+    src/widgets/quotelabel.h src/widgets/quote_delegate.cpp src/widgets/quote_delegate.h
+    src/storage/quote_store.cpp src/storage/quote_store.h
+    src/core/quote_loader.cpp src/core/quote_loader.h src/core/app_log.cpp src/core/app_log.h
+    src/api/quote_formats.cpp src/api/quote_formats.h
+    src/models/quote_filter_model.cpp src/models/quote_filter_model.h
+    src/network/quote_downloader.cpp src/network/quote_downloader.h
+    src/network/udpchat.cpp src/network/udpchat.h src/network/protocol.cpp src/network/protocol.h
+    resources/resources.qrc)
+set(CMAKE_AUTORCC ON)
+set_property(TARGET quotes_core PROPERTY AUTORCC ON)
+target_include_directories(quotes_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+foreach(part core models widgets windows storage network api)
+    target_include_directories(quotes_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/${part})
+endforeach()
 target_link_libraries(quotes_core PUBLIC Qt6::Widgets Qt6::Sql Qt6::Network)
 if(MSVC)
-    target_compile_options(quotes_core PUBLIC /utf-8)
+    target_compile_options(quotes_core PUBLIC /utf-8 /W4)
+else()
+    target_compile_options(quotes_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
-qt_add_executable(JasonStathamQuotes main.cpp)
+qt_add_executable(JasonStathamQuotes src/main.cpp)
 target_link_libraries(JasonStathamQuotes PRIVATE quotes_core)
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT JasonStathamQuotes)
 set_target_properties(JasonStathamQuotes PROPERTIES WIN32_EXECUTABLE TRUE

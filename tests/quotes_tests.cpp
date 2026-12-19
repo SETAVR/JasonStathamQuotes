@@ -16,6 +16,14 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include "mainwindow.h"
+#include "quote_filter_model.h"
+#include "quote_delegate.h"
+#include "app_log.h"
+#include <QComboBox>
+#include <QStatusBar>
+#include <QMenuBar>
+#include <QToolBar>
+#include <QAction>
 #include "quote_formats.h"
 #include "quote_loader.h"
 #include "quote_downloader.h"
@@ -43,7 +51,7 @@ private slots:
     void formats() {
         QStringList result; QString error;
         QVERIFY(QuoteFormats::parse(R"({"formatVersion":1,"quotes":[" First ","","Second"]})", "json",result,&error));
-        QCOMPARE(result, QStringList({"First","Second"}));
+        QCOMPARE(result, QStringList({" First ","","Second"}));
         QVERIFY(QuoteFormats::parse("<quotes version=\"1\"><quote>A &amp; B</quote></quotes>","xml",result,&error));
         QCOMPARE(result, QStringList({"A & B"}));
         const QStringList before=result;
@@ -55,7 +63,7 @@ private slots:
     }
     void exportRoundTrip() {
         QTemporaryDir dir; QVERIFY(dir.isValid()); QString error; QStringList result;
-        const QStringList source{QStringLiteral("Цитата <&> \"текст\""), QStringLiteral("Строка\nс переносом"), QStringLiteral("Повтор"), QStringLiteral("Повтор")};
+        const QStringList source{QStringLiteral("Цитата <&> \"текст\""), QStringLiteral("Строка\nс переносом"), QStringLiteral("Повтор"), QStringLiteral("Повтор"), QStringLiteral("  Пробелы  "), QStringLiteral("")};
         for (const auto &format : QStringList{"json", "xml"}) {
             const auto path = dir.filePath("quotes." + format);
             QVERIFY2(QuoteFormats::save(path, format, source, &error), qPrintable(error));
@@ -186,7 +194,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         auto *view = w.findChild<QListView *>("quoteView");
         auto *model = w.findChild<QStringListModel *>("quoteModel");
-        view->setCurrentIndex(model->index(0, 0)); view->setFocus(); view->edit(model->index(0, 0));
+        view->setCurrentIndex(view->model()->index(0, 0)); view->setFocus(); view->edit(view->model()->index(0, 0));
         auto *editor = view->findChild<QLineEdit *>(); QVERIFY(editor);
         editor->setText(QStringLiteral("Редактирование через делегат")); QTest::keyClick(editor, Qt::Key_Return);
         QTRY_COMPARE(model->index(0, 0).data().toString(), QStringLiteral("Редактирование через делегат"));
@@ -207,8 +215,95 @@ private slots:
         auto *effect = w.findChild<QGraphicsOpacityEffect *>(); QVERIFY(effect);
         QTRY_VERIFY(effect->opacity() > 0.99);
         QTimer::singleShot(50, [] { if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
-        view->setCurrentIndex(model->index(0, 0)); view->setFocus(); QTest::keyClick(view, Qt::Key_Delete);
+        view->setCurrentIndex(view->model()->index(0, 0)); view->setFocus(); QTest::keyClick(view, Qt::Key_Delete);
         QCOMPARE(model->rowCount(), 8); QVERIFY(w.close());
+    }
+    void searchFilterSortAndMappedDelete() {
+        MainWindow w; w.show();
+        auto *model = w.findChild<QStringListModel *>("quoteModel");
+        auto *view = w.findChild<QListView *>("quoteView");
+        auto *proxy = w.findChild<QuoteFilterModel *>("quoteProxy");
+        auto *search = w.findChild<QLineEdit *>("quoteSearch");
+        auto *category = w.findChild<QComboBox *>("quoteCategory");
+        auto *sort = w.findChild<QComboBox *>("quoteSort");
+        const auto original = model->stringList();
+        search->setText(QStringLiteral("ВОРОБЕЙ")); QCOMPARE(proxy->rowCount(), 1);
+        QCOMPARE(proxy->index(0, 0).data().toString(), original.at(4));
+        search->clear(); category->setCurrentIndex(1);
+        for (int i = 0; i < proxy->rowCount(); ++i) QVERIFY(proxy->index(i, 0).data().toString().size() <= QuoteFilterModel::SHORT_QUOTE_LENGTH);
+        category->setCurrentIndex(2);
+        for (int i = 0; i < proxy->rowCount(); ++i) QVERIFY(proxy->index(i, 0).data().toString().size() > QuoteFilterModel::SHORT_QUOTE_LENGTH);
+        category->setCurrentIndex(0); sort->setCurrentIndex(1);
+        QCOMPARE(model->stringList(), original);
+        const auto target = proxy->mapToSource(proxy->index(0, 0));
+        const auto targetRow = target.row();
+        QVERIFY(proxy->setData(proxy->index(0, 0), "ZZ edited"));
+        QCOMPARE(model->index(targetRow, 0).data().toString(), QString("ZZ edited"));
+        search->setText("ZZ edited"); QCOMPARE(proxy->rowCount(), 1);
+        view->setCurrentIndex(proxy->index(0, 0));
+        QTimer::singleShot(50, [] { if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
+        w.findChild<QPushButton *>("removeButton")->click();
+        QVERIFY(!model->stringList().contains("ZZ edited")); QCOMPARE(model->rowCount(), original.size() - 1);
+        search->setText("no such quote"); QCOMPARE(proxy->rowCount(), 0);
+        QVERIFY(w.findChild<QStatusBar *>("statusBar")->currentMessage().contains("0"));
+        QVERIFY(w.close());
+    }
+    void commandsAutosaveAndLog() {
+        MainWindow w; w.show(); w.activateWindow(); QVERIFY(QTest::qWaitForWindowActive(&w));
+        QCOMPARE(w.findChild<QMenuBar *>("mainMenu")->actions().size(), 4);
+        QVERIFY(w.findChild<QToolBar *>("mainToolBar"));
+        auto *model = w.findChild<QStringListModel *>("quoteModel");
+        auto *search = w.findChild<QLineEdit *>("quoteSearch");
+        QTest::keyClick(&w, Qt::Key_F, Qt::ControlModifier); QTRY_VERIFY(search->hasFocus());
+        QTimer::singleShot(50, [] { if (auto *box = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) { box->setTextValue("Shortcut quote"); box->accept(); } });
+        QTest::keyClick(search, Qt::Key_N, Qt::ControlModifier); QCOMPARE(model->rowCount(), 10);
+        search->setText("No matching quote");
+        auto *autosave = w.findChild<QTimer *>("autosaveTimer"); QCOMPARE(autosave->interval(), 30000); QVERIFY(autosave->isActive());
+        QVERIFY(QMetaObject::invokeMethod(autosave, "timeout", Qt::DirectConnection));
+        QStringList stored; QString error; QVERIFY(QuoteStore::load(stored, &error)); QCOMPARE(stored, model->stringList());
+        model->setData(model->index(0, 0), "Saved by shortcut");
+        QTest::keyClick(search, Qt::Key_S, Qt::ControlModifier);
+        QVERIFY(QuoteStore::load(stored, &error)); QCOMPARE(stored.first(), QString("Saved by shortcut"));
+        QFile log(AppLog::filePath()); QVERIFY(log.open(QIODevice::ReadOnly)); const auto content = log.readAll();
+        QVERIFY(content.contains(QStringLiteral("Библиотека сохранена").toUtf8()));
+        QVERIFY(!content.contains("Shortcut quote"));
+        QVERIFY(w.close());
+    }
+    void autosaveFailureKeepsData() {
+        MainWindow w;
+        auto *model = w.findChild<QStringListModel *>("quoteModel");
+        QStringList before; QString error; QVERIFY(QuoteStore::load(before, &error));
+        auto trigger = [](bool create) {
+            { auto db = QSqlDatabase::addDatabase("QSQLITE", "autosave-fixture"); db.setDatabaseName(QuoteStore::filePath());
+              if (!db.open()) return false;
+              QSqlQuery query(db);
+              if (!query.exec(create ? "CREATE TRIGGER reject_autosave BEFORE INSERT ON quotes BEGIN SELECT RAISE(ABORT,'autosave failure'); END" : "DROP TRIGGER reject_autosave")) return false;
+            }
+            QSqlDatabase::removeDatabase("autosave-fixture"); return true;
+        };
+        QVERIFY(trigger(true)); model->setData(model->index(0, 0), "Pending change");
+        QVERIFY(QMetaObject::invokeMethod(w.findChild<QTimer *>("autosaveTimer"), "timeout", Qt::DirectConnection));
+        QVERIFY(w.findChild<QStatusBar *>("statusBar")->currentMessage().contains(QStringLiteral("Ошибка")));
+        QStringList actual; QVERIFY(QuoteStore::load(actual, &error)); QCOMPARE(actual, before);
+        QVERIFY(trigger(false));
+        QVERIFY(QMetaObject::invokeMethod(w.findChild<QTimer *>("autosaveTimer"), "timeout", Qt::DirectConnection));
+        QVERIFY(QuoteStore::load(actual, &error)); QCOMPARE(actual.first(), QString("Pending change"));
+        QVERIFY(w.close());
+    }
+    void invalidEditAndRapidActions() {
+        QStringListModel model({"Original"}); QuoteDelegate delegate;
+        QLineEdit editor; editor.setText("   ");
+        delegate.setModelData(&editor, &model, model.index(0, 0)); QCOMPARE(model.stringList().first(), QString("Original"));
+        editor.setText("  Valid text  "); delegate.setModelData(&editor, &model, model.index(0, 0));
+        QCOMPARE(model.stringList().first(), QString("  Valid text  "));
+        MainWindow w; w.show();
+        auto *visibility = w.findChild<QPushButton *>("visibilityButton");
+        auto *automatic = w.findChild<QPushButton *>("autoButton");
+        for (int i = 0; i < 80; ++i) { automatic->click(); visibility->click(); }
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QVERIFY(w.findChildren<QLabel *>("quoteLabel").size() <= 1);
+        QVERIFY(!w.findChild<QTimer *>("quoteTimer")->isActive());
+        QVERIFY(w.close());
     }
     void visibilityAndTimer() {
         MainWindow window; window.show();

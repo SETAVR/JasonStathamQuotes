@@ -20,6 +20,7 @@ bool fail(QString *error, const QString &text)
     return false;
 }
 
+// RAII: соединение освобождается после уничтожения всех запросов.
 class Connection
 {
     Q_DISABLE_COPY(Connection)
@@ -27,10 +28,10 @@ public:
     Connection() = default;
     ~Connection()
     {
-        if (!db.isValid()) return;
-        db.close();
-        db = QSqlDatabase();
-        QSqlDatabase::removeDatabase(name);
+        if (!m_database.isValid()) return;
+        m_database.close();
+        m_database = QSqlDatabase();
+        QSqlDatabase::removeDatabase(m_name);
     }
     bool open(QString *error)
     {
@@ -39,18 +40,19 @@ public:
         const QString path = QuoteStore::filePath();
         if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()))
             return fail(error, QStringLiteral("Не удалось создать каталог данных."));
-        name = "quotes-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
-        db = QSqlDatabase::addDatabase("QSQLITE", name);
-        db.setDatabaseName(path);
-        db.setConnectOptions("QSQLITE_BUSY_TIMEOUT=1000");
-        if (!db.open()) return fail(error, db.lastError().text());
+        m_name = "quotes-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+        m_database = QSqlDatabase::addDatabase("QSQLITE", m_name);
+        m_database.setDatabaseName(path);
+        m_database.setConnectOptions("QSQLITE_BUSY_TIMEOUT=1000");
+        if (!m_database.open()) return fail(error, m_database.lastError().text());
         return true;
     }
-    QSqlDatabase db;
+    QSqlDatabase m_database;
 private:
-    QString name;
+    QString m_name;
 };
 
+// Не перезаписываем неизвестную схему базы данных.
 bool schemaState(const QSqlDatabase &db, bool &initialize, QString *error)
 {
     QSqlQuery query(db);
@@ -65,6 +67,7 @@ bool schemaState(const QSqlDatabase &db, bool &initialize, QString *error)
     return true;
 }
 
+// Старый JSON читается только при инициализации новой базы.
 bool readLegacy(QStringList &quotes, QString *error)
 {
     const QString path = QuoteStore::legacyFilePath();
@@ -90,6 +93,7 @@ bool readLegacy(QStringList &quotes, QString *error)
     return true;
 }
 
+// Замена всего списка атомарна: любой сбой откатывает транзакцию.
 bool writeQuotes(QSqlDatabase &db, const QStringList &quotes, bool initialize, QString *error)
 {
     if (!db.transaction()) return fail(error, db.lastError().text());
@@ -126,19 +130,20 @@ QString QuoteStore::legacyFilePath()
     return dir.isEmpty() ? QString() : QDir(dir).filePath("quotes.json");
 }
 
+// При ошибке входной список остаётся прежним.
 bool QuoteStore::load(QStringList &quotes, QString *error)
 {
     Connection connection;
     if (!connection.open(error)) return false;
     bool initialize;
-    if (!schemaState(connection.db, initialize, error)) return false;
+    if (!schemaState(connection.m_database, initialize, error)) return false;
     if (initialize) {
         QStringList initial = quotes;
-        if (!readLegacy(initial, error) || !writeQuotes(connection.db, initial, true, error)) return false;
+        if (!readLegacy(initial, error) || !writeQuotes(connection.m_database, initial, true, error)) return false;
         quotes = initial;
         return true;
     }
-    QSqlQuery query(connection.db);
+    QSqlQuery query(connection.m_database);
     if (!query.exec("SELECT position,text,typeof(text) FROM quotes ORDER BY position"))
         return fail(error, query.lastError().text());
     QStringList loaded;
@@ -152,11 +157,12 @@ bool QuoteStore::load(QStringList &quotes, QString *error)
     return true;
 }
 
+// Запросы уничтожаются до RAII-соединения.
 bool QuoteStore::save(const QStringList &quotes, QString *error)
 {
     Connection connection;
     if (!connection.open(error)) return false;
     bool initialize;
-    if (!schemaState(connection.db, initialize, error)) return false;
-    return writeQuotes(connection.db, quotes, initialize, error);
+    if (!schemaState(connection.m_database, initialize, error)) return false;
+    return writeQuotes(connection.m_database, quotes, initialize, error);
 }

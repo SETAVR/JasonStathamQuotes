@@ -5,6 +5,16 @@
 #include "quote_downloader.h"
 #include "quote_formats.h"
 #include "udp_dialog.h"
+#include "quote_filter_model.h"
+#include "app_log.h"
+#include <QAction>
+#include <QMenuBar>
+#include <QMenu>
+#include <QToolBar>
+#include <QStatusBar>
+#include <QComboBox>
+#include <QIcon>
+#include <QTime>
 
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -33,11 +43,17 @@ constexpr int LAYOUT_MARGIN = 11;
 constexpr int LAYOUT_SPACING = 6;
 constexpr int QUOTE_INTERVAL_MS = 5000;
 constexpr int FADE_DURATION_MS = 300;
+constexpr int AUTOSAVE_INTERVAL_MS = 30000;
+constexpr int STATUS_MESSAGE_MS = 5000;
 }
 
+// Создаём прежнее окно и подключаем обработчики действий к единой модели.
 MainWindow::MainWindow(QWidget *parent)
     : QWidget(parent)
 {
+    Q_INIT_RESOURCE(resources);
+    setWindowIcon(QIcon(":/icons/book.png"));
+    AppLog::write(QStringLiteral("Запуск приложения"));
     setWindowTitle(QStringLiteral("Библиотека цитат Джейсона Стейтема"));
     resize(WINDOW_WIDTH, WINDOW_HEIGHT);
     m_model = new QStringListModel(this);
@@ -67,7 +83,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_layout->setContentsMargins(LAYOUT_MARGIN, LAYOUT_MARGIN, LAYOUT_MARGIN, LAYOUT_MARGIN);
     m_layout->setSpacing(LAYOUT_SPACING);
 
-    auto *actions = new QHBoxLayout;
+    auto *actions = new QToolBar(this);
+    actions->setObjectName("mainToolBar");
+    actions->setMovable(false);
     auto *addButton = new QPushButton(QStringLiteral("Добавить"), this);
     addButton->setObjectName("addButton");
     auto *removeButton = new QPushButton(QStringLiteral("Удалить"), this);
@@ -84,21 +102,44 @@ MainWindow::MainWindow(QWidget *parent)
     udpButton->setObjectName("udpButton"); actions->addWidget(udpButton);
     connect(udpButton, &QPushButton::clicked, this, &MainWindow::exchangeQuotes);
     connect(m_networkButton, &QPushButton::clicked, this, &MainWindow::chooseQuotesUrl);
-    actions->addStretch();
-    m_layout->addLayout(actions);
+    m_layout->addWidget(actions);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addQuote);
     connect(removeButton, &QPushButton::clicked, this, &MainWindow::removeQuote);
 
     m_view = new QListView(this);
     m_view->setObjectName("quoteView");
     m_view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    m_view->setModel(m_model);
+    m_proxy = new QuoteFilterModel(this);
+    m_proxy->setObjectName("quoteProxy");
+    m_proxy->setSourceModel(m_model);
+    m_view->setModel(m_proxy);
     m_view->installEventFilter(this);
     m_view->setSelectionMode(QAbstractItemView::SingleSelection);
     m_view->setEditTriggers(QAbstractItemView::DoubleClicked);
     m_view->setWordWrap(true);
     m_view->setItemDelegate(new QuoteDelegate(m_view));
     m_view->setToolTip(QStringLiteral("Двойной клик по цитате — редактировать. Enter — сохранить, Escape — отменить."));
+    auto *filters = new QHBoxLayout;
+    m_search = new QLineEdit(this);
+    m_search->setObjectName("quoteSearch");
+    m_search->setPlaceholderText(QStringLiteral("Поиск цитаты (Ctrl+F)"));
+    m_search->setClearButtonEnabled(true);
+    m_category = new QComboBox(this); m_category->setObjectName("quoteCategory");
+    m_category->addItems({QStringLiteral("Все цитаты"), QStringLiteral("Короткие (до 60)"), QStringLiteral("Длинные (более 60)")});
+    m_sort = new QComboBox(this); m_sort->setObjectName("quoteSort");
+    m_sort->addItems({QStringLiteral("Исходный порядок"), QStringLiteral("По алфавиту А-Я"), QStringLiteral("По алфавиту Я-А")});
+    filters->addWidget(m_search, 1); filters->addWidget(m_category); filters->addWidget(m_sort);
+    m_layout->addLayout(filters);
+    connect(m_search, &QLineEdit::textChanged, this, [this](const QString &text) {
+        m_proxy->setQuery(text); updateStatus();
+    });
+    connect(m_category, &QComboBox::currentIndexChanged, this, [this](int index) {
+        m_proxy->setCategory(static_cast<QuoteFilterModel::Category>(index)); updateStatus();
+    });
+    connect(m_sort, &QComboBox::currentIndexChanged, this, [this](int index) {
+        m_proxy->sort(index == 0 ? -1 : 0, index == 2 ? Qt::DescendingOrder : Qt::AscendingOrder);
+        AppLog::write(QStringLiteral("Изменён порядок отображения"));
+    });
     m_layout->addWidget(m_view, 2);
 
     auto *buttons = new QHBoxLayout;
@@ -118,6 +159,19 @@ MainWindow::MainWindow(QWidget *parent)
     buttons->addWidget(m_autoButton);
     m_layout->addLayout(buttons);
 
+    m_status = new QStatusBar(this); m_status->setObjectName("statusBar");
+    m_status->setSizeGripEnabled(false); m_layout->addWidget(m_status);
+    connect(m_status, &QStatusBar::messageChanged, this, [this](const QString &message) {
+        if (message.isEmpty()) updateStatus();
+    });
+    setupCommands();
+    m_saveTimer = new QTimer(this); m_saveTimer->setObjectName("autosaveTimer");
+    m_saveTimer->setInterval(AUTOSAVE_INTERVAL_MS);
+    connect(m_saveTimer, &QTimer::timeout, this, [this] {
+        // Не прерываем незавершённый редактор и не показываем модальное окно по таймеру.
+        if (m_dirty && !m_view->findChild<QLineEdit *>()) saveLibrary();
+    });
+    m_saveTimer->start();
     m_timer = new QTimer(this);
     m_timer->setObjectName("quoteTimer");
     m_timer->setInterval(QUOTE_INTERVAL_MS);
@@ -138,7 +192,13 @@ MainWindow::MainWindow(QWidget *parent)
         qDebug() << "[TIMER] Quote changed, index:" << m_index;
     });
     // Both the current quote and its list read the same data source.
-    connect(m_model, &QStringListModel::dataChanged, this, [this] { updateQuote(); });
+    connect(m_model, &QStringListModel::dataChanged, this, [this] {
+        m_dirty = true; updateQuote(); updateStatus();
+        AppLog::write(QStringLiteral("Изменены данные цитат"));
+    });
+    for (auto signal : {&QStringListModel::rowsInserted, &QStringListModel::rowsRemoved}) {
+        connect(m_model, signal, this, [this] { m_dirty = true; updateStatus(); });
+    }
 
     m_loadThread = new QThread(this);
     m_loadThread->setObjectName("quoteLoadThread");
@@ -160,16 +220,18 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_loader, &QuoteLoader::errorOccurred, this, [this](const QString &message) {
         if (m_closing) return;
         setImportBusy(false);
+        AppLog::write(QStringLiteral("Ошибка загрузки: %1").arg(message));
         QMessageBox::warning(this, QStringLiteral("Загрузка цитат"), message);
     }, Qt::QueuedConnection);
     m_loadThread->start();
     m_downloader = new QuoteDownloader(this);
-    connect(m_downloader, &QuoteDownloader::downloaded, this, [this](const QByteArray &data, const QString &format) {
-        if (!m_closing) emit parseDownloadedQuotes(data, format);
+    connect(m_downloader, &QuoteDownloader::downloaded, this, [this](const QByteArray &bytes, const QString &format) {
+        if (!m_closing) emit parseDownloadedQuotes(bytes, format);
     });
     connect(m_downloader, &QuoteDownloader::errorOccurred, this, [this](const QString &message) {
         if (m_closing) return;
         setImportBusy(false);
+        AppLog::write(QStringLiteral("Ошибка загрузки: %1").arg(message));
         QMessageBox::warning(this, QStringLiteral("Загрузка по ссылке"), message);
     });
 
@@ -181,6 +243,7 @@ MainWindow::MainWindow(QWidget *parent)
     restoreGeometry(settings.value("window/geometry").toByteArray());
 
     showQuote();
+    updateStatus();
 }
 
 // Delete обрабатывается только для списка; внутри редактора строка редактируется обычно.
@@ -209,6 +272,8 @@ void MainWindow::exportQuotes()
         QMessageBox::warning(this, QStringLiteral("Экспорт"), error); return;
     }
     m_lastDirectory = QFileInfo(path).absolutePath();
+    AppLog::write(QStringLiteral("Экспорт библиотеки в %1").arg(format));
+    m_status->showMessage(QStringLiteral("Экспорт завершён"), STATUS_MESSAGE_MS);
 }
 
 // UDP переносит одну выбранную цитату, не заменяя библиотеку получателя.
@@ -219,6 +284,7 @@ void MainWindow::exchangeQuotes()
         : m_model->index(m_index, 0).data().toString();
     UdpDialog dialog(quote, this);
     connect(&dialog, &UdpDialog::quoteAccepted, this, [this](const QString &text) { appendQuotes({text}); });
+    AppLog::write(QStringLiteral("Открыт обмен UDP"));
     dialog.exec();
 }
 
@@ -243,12 +309,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
 {
     // Потеря фокуса завершает редактирование строки перед сохранением модели.
     m_view->setFocus();
-    QString error;
-    if (m_storageUsable && !QuoteStore::save(m_model->stringList(), &error)) {
+    if (m_storageUsable && !saveLibrary()) {
         QMessageBox::warning(this, QStringLiteral("Сохранение цитат"),
-            QStringLiteral("Не удалось сохранить цитаты: %1").arg(error));
-        event->ignore();
-        return;
+            QStringLiteral("Не удалось сохранить библиотеку. Окно оставлено открытым; подробности в строке состояния и журнале."));
+        event->ignore(); return;
     }
     QSettings settings(QSettings::IniFormat, QSettings::UserScope,
         QCoreApplication::organizationName(), QCoreApplication::applicationName());
@@ -256,7 +320,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
     settings.setValue("import/directory", m_lastDirectory);
     settings.setValue("import/url", m_lastUrl);
     settings.sync();
+    m_saveTimer->stop();
     shutdownLoader();
+    AppLog::write(QStringLiteral("Закрытие приложения"));
     event->accept();
 }
 
@@ -271,13 +337,17 @@ void MainWindow::chooseQuotesFile()
     emit loadQuotesRequested(path);
 }
 
+// Повторные запросы через меню и кнопки блокируются на время загрузки.
 void MainWindow::setImportBusy(bool busy)
 {
+    m_importAction->setEnabled(!busy);
+    m_urlAction->setEnabled(!busy);
     m_loadButton->setEnabled(!busy);
     m_networkButton->setEnabled(!busy);
     m_loadButton->setText(busy ? QStringLiteral("Загрузка…") : QStringLiteral("Загрузить цитаты"));
 }
 
+// URL передаётся сетевому компоненту, разбор выполняется в worker.
 void MainWindow::chooseQuotesUrl()
 {
     bool ok;
@@ -296,7 +366,7 @@ void MainWindow::showQuote(bool animated)
     // The label belongs to the window and will also be deleted with it.
     m_quoteLabel = new QuoteLabel(m_model->index(m_index, 0).data().toString(), this);
     updateQuote();
-    m_layout->insertWidget(0, m_quoteLabel.data(), 1);
+    m_layout->insertWidget(1, m_quoteLabel.data(), 1);
     m_visibilityButton->setText(QStringLiteral("Скрыть цитату"));
     if (animated) {
         auto *opacity = new QGraphicsOpacityEffect(m_quoteLabel.data());
@@ -333,6 +403,7 @@ void MainWindow::toggleQuote()
     m_quoteLabel->deleteLater();
     // Treat the label as hidden immediately, before DeferredDelete is processed.
     m_quoteLabel.clear();
+    AppLog::write(QStringLiteral("Цитата скрыта"));
     m_visibilityButton->setText(QStringLiteral("Показать цитату"));
 }
 
@@ -345,6 +416,7 @@ void MainWindow::toggleAutoChange()
     } else {
         showQuote();
         m_timer->start();
+        AppLog::write(QStringLiteral("Автосмена включена"));
         m_autoButton->setText(QStringLiteral("Автосмена: вкл."));
         qDebug() << "[TIMER] Started, interval:" << m_timer->interval();
     }
@@ -353,6 +425,7 @@ void MainWindow::toggleAutoChange()
 void MainWindow::stopAutoChange()
 {
     m_timer->stop();
+    AppLog::write(QStringLiteral("Автосмена остановлена"));
     m_autoButton->setText(QStringLiteral("Автосмена: выкл."));
     qDebug() << "[TIMER] Stopped";
 }
@@ -365,8 +438,10 @@ void MainWindow::appendQuotes(const QStringList &quotes)
     for (int i = 0; i < quotes.size(); ++i)
         m_model->setData(m_model->index(first + i, 0), quotes.at(i), Qt::EditRole);
     updateQuote();
+    AppLog::write(QStringLiteral("Добавлено цитат: %1").arg(quotes.size()));
 }
 
+// Пустой ввод не создаёт строку; новая цитата становится видимой.
 void MainWindow::addQuote()
 {
     bool ok;
@@ -378,7 +453,8 @@ void MainWindow::addQuote()
         return;
     }
     appendQuotes({text});
-    m_view->setCurrentIndex(m_model->index(m_model->rowCount() - 1, 0));
+    m_search->clear(); m_category->setCurrentIndex(0);
+    m_view->setCurrentIndex(m_proxy->mapFromSource(m_model->index(m_model->rowCount() - 1, 0)));
 }
 
 // Удаление выбранной строки с подтверждением и коррекцией индекса.
@@ -391,10 +467,81 @@ void MainWindow::removeQuote()
     }
     if (QMessageBox::question(this, QStringLiteral("Удаление"), QStringLiteral("Удалить выбранную цитату?"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
-    const int row = index.row();
+    const int row = m_proxy->mapToSource(index).row();
     m_model->removeRow(row);
+    AppLog::write(QStringLiteral("Удалена цитата"));
     if (row < m_index) --m_index;
     if (m_index >= m_model->rowCount()) m_index = 0;
     if (!m_model->rowCount()) stopAutoChange();
     updateQuote();
+}
+
+// Четыре небольших меню и стандартные сочетания не дублируют логику кнопок.
+void MainWindow::setupCommands()
+{
+    auto *menu = new QMenuBar(this); menu->setObjectName("mainMenu");
+    m_layout->insertWidget(0, menu);
+    auto *file = menu->addMenu(QStringLiteral("Файл"));
+    auto *edit = menu->addMenu(QStringLiteral("Правка"));
+    auto *view = menu->addMenu(QStringLiteral("Вид"));
+    auto *help = menu->addMenu(QStringLiteral("Справка"));
+    auto command = [this](QMenu *parent, const QString &text, const QString &name,
+                           const QKeySequence &key, auto slot) {
+        auto *action = parent->addAction(text); action->setObjectName(name);
+        if (!key.isEmpty()) action->setShortcut(key);
+        connect(action, &QAction::triggered, this, slot); return action;
+    };
+    command(file, QStringLiteral("Добавить цитату"), "addAction", QKeySequence::New, [this] { addQuote(); });
+    command(file, QStringLiteral("Сохранить"), "saveAction", QKeySequence::Save, [this] {
+        m_view->setFocus(); saveLibrary(true);
+    });
+    m_importAction = command(file, QStringLiteral("Импорт из файла"), "importAction", QKeySequence::Open,
+        [this] { chooseQuotesFile(); });
+    m_urlAction = command(file, QStringLiteral("Загрузить по ссылке"), "urlAction", {}, [this] { chooseQuotesUrl(); });
+    command(file, QStringLiteral("Экспорт JSON/XML"), "exportAction", {}, [this] { exportQuotes(); });
+    command(file, QStringLiteral("Обмен UDP"), "udpAction", {}, [this] { exchangeQuotes(); });
+    file->addSeparator();
+    command(file, QStringLiteral("Выход"), "exitAction", QKeySequence::Quit, [this] { close(); });
+    command(edit, QStringLiteral("Редактировать цитату"), "editAction", {}, [this] {
+        if (m_view->currentIndex().isValid()) m_view->edit(m_view->currentIndex());
+    });
+    command(edit, QStringLiteral("Удалить цитату"), "removeAction", {}, [this] { removeQuote(); });
+    command(edit, QStringLiteral("Найти цитату"), "findAction", QKeySequence::Find, [this] {
+        m_search->setFocus(); m_search->selectAll();
+    });
+    command(view, QStringLiteral("Показать/скрыть цитату"), "visibilityAction", {}, [this] { toggleQuote(); });
+    command(view, QStringLiteral("Автосмена (Ctrl+Пробел)"), "autoAction", {}, [this] { toggleAutoChange(); });
+    command(view, QStringLiteral("Сбросить поиск и сортировку"), "resetViewAction", {}, [this] {
+        m_search->clear(); m_category->setCurrentIndex(0); m_sort->setCurrentIndex(0);
+    });
+    command(help, QStringLiteral("О программе"), "aboutAction", {}, [this] {
+        QMessageBox::information(this, QStringLiteral("О программе"),
+            QStringLiteral("Библиотека цитат Джейсона Стейтема 1.2\n"
+                "Ctrl+N - добавить, Ctrl+S - сохранить, Ctrl+F - поиск.\n"
+                "Автосохранение изменений каждые 30 секунд.\nЖурнал: %1").arg(AppLog::filePath()));
+    });
+}
+
+// Сохраняется вся исходная модель, даже если на экране включён фильтр.
+bool MainWindow::saveLibrary(bool notify)
+{
+    QString error;
+    if (!m_storageUsable) error = QStringLiteral("Исходное сохранение повреждено; перезапись заблокирована.");
+    else if (!m_dirty || QuoteStore::save(m_model->stringList(), &error)) {
+        m_dirty = false; updateStatus();
+        m_status->showMessage(QStringLiteral("Сохранено в %1").arg(QTime::currentTime().toString("HH:mm:ss")), STATUS_MESSAGE_MS);
+        AppLog::write(QStringLiteral("Библиотека сохранена")); return true;
+    }
+    m_status->showMessage(QStringLiteral("Ошибка сохранения: %1").arg(error));
+    AppLog::write(QStringLiteral("Ошибка сохранения: %1").arg(error));
+    if (notify) QMessageBox::warning(this, QStringLiteral("Сохранение"), error);
+    return false;
+}
+
+// Показываем общий размер библиотеки и число строк после фильтра.
+void MainWindow::updateStatus()
+{
+    if (m_status) m_status->showMessage(QStringLiteral("Цитат: %1 | Показано: %2 | %3")
+        .arg(m_model->rowCount()).arg(m_proxy->rowCount())
+        .arg(m_dirty ? QStringLiteral("Есть изменения") : QStringLiteral("Сохранено")));
 }

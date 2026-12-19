@@ -33,6 +33,7 @@ private:
     static constexpr int FRAME_RADIUS = 12;
 
 protected:
+    // Сначала текст QLabel, затем рамка с учётом внутренних отступов.
     void paintEvent(QPaintEvent *event) override
     {
         QLabel::paintEvent(event);

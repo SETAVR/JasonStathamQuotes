@@ -7,6 +7,7 @@
 #include <QTextStream>
 #include <QThread>
 
+// Чтение UTF-8 файла с проверкой отмены между строками.
 void QuoteLoader::load(const QString &path)
 {
     if (QThread::currentThread()->isInterruptionRequested()) return;
@@ -41,6 +42,7 @@ void QuoteLoader::load(const QString &path)
     if (!QThread::currentThread()->isInterruptionRequested()) emit loaded(quotes);
 }
 
+// Разбор скачанных байтов в worker; ошибки не меняют модель.
 void QuoteLoader::loadData(const QByteArray &data, const QString &format)
 {
     if (QThread::currentThread()->isInterruptionRequested()) return;

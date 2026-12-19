@@ -3,10 +3,8 @@ CONFIG += c++17 console
 CONFIG -= app_bundle
 TARGET = JasonStathamQuotes
 TEMPLATE = app
-
-SOURCES += main.cpp mainwindow.cpp quote_delegate.cpp quote_loader.cpp quote_store.cpp quote_formats.cpp quote_downloader.cpp
-HEADERS += mainwindow.h quotelabel.h quote_delegate.h quote_loader.h quote_store.h quote_formats.h quote_downloader.h
-SOURCES += udp_dialog.cpp network/udpchat.cpp network/protocol.cpp
-HEADERS += udp_dialog.h network/udpchat.h network/protocol.h
-
-msvc:QMAKE_CXXFLAGS += /utf-8
+INCLUDEPATH += src src/windows src/widgets src/storage src/core src/api src/network src/models
+SOURCES += src/main.cpp src/api/quote_formats.cpp src/core/quote_loader.cpp src/network/protocol.cpp src/network/quote_downloader.cpp src/network/udpchat.cpp src/storage/quote_store.cpp src/widgets/quote_delegate.cpp src/windows/mainwindow.cpp src/windows/udp_dialog.cpp src/core/app_log.cpp src/models/quote_filter_model.cpp
+HEADERS += src/api/quote_formats.h src/core/quote_loader.h src/network/protocol.h src/network/quote_downloader.h src/network/udpchat.h src/storage/quote_store.h src/widgets/quotelabel.h src/widgets/quote_delegate.h src/windows/mainwindow.h src/windows/udp_dialog.h src/core/app_log.h src/models/quote_filter_model.h
+RESOURCES += resources/resources.qrc
+msvc:QMAKE_CXXFLAGS += /utf-8 /W4
