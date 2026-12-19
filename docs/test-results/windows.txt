@@ -23,6 +23,336 @@ QDEBUG : Checks::completeGuiWorkflow() [DESTROY] QuoteLabel
 QDEBUG : Checks::completeGuiWorkflow() [CREATE] QuoteLabel
 QDEBUG : Checks::completeGuiWorkflow() [DESTROY] QuoteLabel
 PASS   : Checks::completeGuiWorkflow()
+QDEBUG : Checks::searchFilterSortAndMappedDelete() [CREATE] QuoteLabel
+QDEBUG : Checks::searchFilterSortAndMappedDelete() [DESTROY] QuoteLabel
+PASS   : Checks::searchFilterSortAndMappedDelete()
+QDEBUG : Checks::commandsAutosaveAndLog() [CREATE] QuoteLabel
+QDEBUG : Checks::commandsAutosaveAndLog() [DESTROY] QuoteLabel
+PASS   : Checks::commandsAutosaveAndLog()
+QDEBUG : Checks::autosaveFailureKeepsData() [CREATE] QuoteLabel
+QDEBUG : Checks::autosaveFailureKeepsData() [DESTROY] QuoteLabel
+PASS   : Checks::autosaveFailureKeepsData()
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [CREATE] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Started, interval: 5000
+QDEBUG : Checks::invalidEditAndRapidActions() [TIMER] Stopped
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+QDEBUG : Checks::invalidEditAndRapidActions() [DESTROY] QuoteLabel
+PASS   : Checks::invalidEditAndRapidActions()
 QDEBUG : Checks::visibilityAndTimer() [CREATE] QuoteLabel
 QDEBUG : Checks::visibilityAndTimer() [TIMER] Started, interval: 5000
 QDEBUG : Checks::visibilityAndTimer() [TIMER] Stopped
@@ -31,5 +361,5 @@ QDEBUG : Checks::visibilityAndTimer() [CREATE] QuoteLabel
 QDEBUG : Checks::visibilityAndTimer() [DESTROY] QuoteLabel
 PASS   : Checks::visibilityAndTimer()
 PASS   : Checks::cleanupTestCase()
-Totals: 14 passed, 0 failed, 0 skipped, 0 blacklisted, 4484ms
+Totals: 18 passed, 0 failed, 0 skipped, 0 blacklisted, 4831ms
 ********* Finished testing of Checks *********
