@@ -257,6 +257,8 @@ private slots:
         QTest::keyClick(&w, Qt::Key_F, Qt::ControlModifier); QTRY_VERIFY(search->hasFocus());
         QTimer::singleShot(50, [] { if (auto *box = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) { box->setTextValue("Shortcut quote"); box->accept(); } });
         QTest::keyClick(search, Qt::Key_N, Qt::ControlModifier); QCOMPARE(model->rowCount(), 10);
+        // X11 возвращает активность основному окну после закрытия диалога асинхронно.
+        QTRY_VERIFY(w.isActiveWindow()); search->setFocus(); QTRY_VERIFY(search->hasFocus());
         search->setText("No matching quote");
         auto *autosave = w.findChild<QTimer *>("autosaveTimer"); QCOMPARE(autosave->interval(), 30000); QVERIFY(autosave->isActive());
         QVERIFY(QMetaObject::invokeMethod(autosave, "timeout", Qt::DirectConnection));
