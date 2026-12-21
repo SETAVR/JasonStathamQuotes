@@ -2,6 +2,8 @@
 #define UDP_DIALOG_H
 #include <QDialog>
 class UdpChat;
+class QComboBox;
+class TcpExchange;
 class QLineEdit;
 class QSpinBox;
 class QListWidget;
@@ -9,7 +11,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QLabel;
 
-// Обмен выбранной цитатой через UDP; принятие в библиотеку требует согласия.
+// Обмен выбранной цитатой через UDP или TCP; принятие в библиотеку требует согласия.
 class UdpDialog : public QDialog
 {
     Q_OBJECT
@@ -22,6 +24,8 @@ private:
     void setRunning(bool running);
     void log(const QString &message);
     UdpChat *m_chat;
+    TcpExchange *m_tcp;
+    QComboBox *m_protocol;
     QString m_quote;
     QLineEdit *m_name, *m_address;
     QSpinBox *m_port, *m_targetPort;

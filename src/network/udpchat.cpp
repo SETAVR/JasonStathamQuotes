@@ -8,10 +8,10 @@
 namespace {
 constexpr int ACK_CHECK_INTERVAL_MS = 250;
 constexpr int ACK_TIMEOUT_MS = 3000;
-constexpr int MAX_NAME_LENGTH = 40;
 constexpr int RECENT_MESSAGES_LIMIT = 1024;
 }
 
+// Один таймер проверяет сроки подтверждения всех отправленных сообщений.
 UdpChat::UdpChat(QObject *parent) : QObject(parent), m_ackTimer(new QTimer(this))
 {
     m_clock.start();
@@ -19,9 +19,9 @@ UdpChat::UdpChat(QObject *parent) : QObject(parent), m_ackTimer(new QTimer(this)
     connect(m_ackTimer, &QTimer::timeout, this, [this] {
         const auto ids = m_pending.keys();
         for (const auto &id : ids) {
-            if (m_clock.elapsed() - m_pending.value(id).started >= ACK_TIMEOUT_MS) {
+            if (m_clock.elapsed() - m_pending.value(id).m_started >= ACK_TIMEOUT_MS) {
                 m_pending.remove(id);
-                emit logLine(QStringLiteral("[TIMEOUT] нет подтверждения, код %1").arg(id.left(8)));
+                emit logLine(QStringLiteral("[TIMEOUT] нет подтверждения, код %1").arg(id.left(Protocol::MESSAGE_ID_LENGTH)));
                 emit deliveryTimedOut(id);
             }
         }
@@ -29,6 +29,7 @@ UdpChat::UdpChat(QObject *parent) : QObject(parent), m_ackTimer(new QTimer(this)
 }
 UdpChat::~UdpChat() { stop(); }
 
+// Собираем локальные адреса для отображения в журнале сеанса.
 QStringList UdpChat::localAddresses()
 {
     QStringList result;
@@ -71,8 +72,8 @@ bool UdpChat::start(const QString &name, quint16 port, QString *error)
 {
     stop();
     auto fail = [error](const QString &text) { if (error) *error = text; return false; };
-    if (name.trimmed().isEmpty() || name.trimmed().size() > MAX_NAME_LENGTH)
-        return fail(QStringLiteral("Укажите имя длиной от 1 до 40 символов"));
+    if (name.trimmed().isEmpty() || name.trimmed().size() > Protocol::MAX_NAME_LENGTH)
+        return fail(QStringLiteral("Укажите имя длиной от 1 до %1 символов").arg(Protocol::MAX_NAME_LENGTH));
     if (port == 0 || port == Protocol::DISCOVERY_PORT)
         return fail(QStringLiteral("Порт %1 занят обнаружением; выберите другой порт чата").arg(Protocol::DISCOVERY_PORT));
     m_name = name.trimmed();
@@ -118,6 +119,7 @@ void UdpChat::stop()
     m_pending.clear(); m_peers.clear(); m_seen.clear(); m_seenOrder.clear();
 }
 
+// Сериализуем пакет и проверяем фактический размер отправленной датаграммы.
 bool UdpChat::send(const QJsonObject &packet, const QHostAddress &address, quint16 port, QString *error)
 {
     auto fail = [this, error](const QString &text) {
@@ -151,7 +153,7 @@ void UdpChat::sendBye()
     const QJsonObject packet{{"type", "bye"}, {"id", m_id}, {"name", m_name}};
     for (const auto &address : broadcastTargets()) send(packet, address, Protocol::DISCOVERY_PORT);
     // Личное прощание также доходит до каждого процесса на том же компьютере.
-    for (const auto &peer : m_peers) send(packet, peer.address, peer.port);
+    for (const auto &peer : m_peers) send(packet, peer.m_address, peer.m_port);
     emit logLine(QStringLiteral("[BYE] отправлено прощание"));
 }
 
@@ -172,7 +174,7 @@ QString UdpChat::sendMessage(const QHostAddress &address, quint16 port, const QS
     if (!send(packet, address, port, error)) return {};
     if (requestAck) m_pending.insert(id, Pending{address, port, m_clock.elapsed()});
     emit logLine(QStringLiteral("[SEND] %1:%2, %3 байт, код %4")
-        .arg(address.toString()).arg(port).arg(Protocol::encode(packet).size()).arg(id.left(8)));
+        .arg(address.toString()).arg(port).arg(Protocol::encode(packet).size()).arg(id.left(Protocol::MESSAGE_ID_LENGTH)));
     return id;
 }
 
@@ -219,15 +221,15 @@ void UdpChat::handlePacket(const QJsonObject &packet, const QHostAddress &addres
             m_seen.insert(key); m_seenOrder.enqueue(key);
             if (m_seenOrder.size() > RECENT_MESSAGES_LIMIT) m_seen.remove(m_seenOrder.dequeue());
             emit messageReceived(name, packet["text"].toString(), address, sourcePort, msgId);
-            emit logLine(QStringLiteral("[RECV] %1, код %2").arg(name, msgId.left(8)));
+            emit logLine(QStringLiteral("[RECV] %1, код %2").arg(name, msgId.left(Protocol::MESSAGE_ID_LENGTH)));
         }
 
     } else if (type == "ack") {
         const auto msgId = packet["ackFor"].toString();
         const auto it = m_pending.constFind(msgId);
-        if (it != m_pending.cend() && it->address == address && it->port == sourcePort) {
+        if (it != m_pending.cend() && it->m_address == address && it->m_port == sourcePort) {
             m_pending.remove(msgId);
-            emit logLine(QStringLiteral("[ACK] подтверждена доставка, код %1").arg(msgId.left(8)));
+            emit logLine(QStringLiteral("[ACK] подтверждена доставка, код %1").arg(msgId.left(Protocol::MESSAGE_ID_LENGTH)));
             emit deliveryConfirmed(msgId);
         }
     }

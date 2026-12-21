@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: System dependencies
-        run: sudo apt-get update && sudo apt-get install -y ninja-build xvfb valgrind libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libegl1 libopengl0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0
+        run: sudo apt-get update && sudo apt-get install -y ninja-build xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libegl1 libopengl0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
@@ -24,11 +24,13 @@ jobs:
           QUOTES_SCREENSHOT="$PWD/docs/screenshots/linux.png" xvfb-run -a ./build/capture_app 2>&1 | tee launch-linux.txt
       - name: Memory check
         run: |
-          set +e
-          QT_ENABLE_REGEXP_JIT=0 QT_XCB_GL_INTEGRATION=none xvfb-run -a valgrind --suppressions=tests/valgrind.supp --track-origins=yes --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=definite --error-exitcode=99 --log-file=memory-linux.txt ./build/quotes_tests
-          result=$?
-          cat memory-linux.txt
-          exit "$result"
+          set -eo pipefail
+          cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address -no-pie"
+          cmake --build build-asan --target quotes_tests --parallel 2
+          ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 xvfb-run -a ./build-asan/quotes_tests -silent 2>&1 | tee memory-linux.txt
+          echo "AddressSanitizer + LeakSanitizer: 0 errors" | tee -a memory-linux.txt
       - name: Deploy
         run: |
           cmake --install build --prefix "$PWD/dist/linux"
@@ -36,7 +38,7 @@ jobs:
           chmod +x dist/linux/run.sh
           cp docs/linux-runtime.md dist/linux/README.md
           timeout 5s xvfb-run -a env -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u LD_LIBRARY_PATH ./dist/linux/run.sh > deployed-linux.txt 2>&1 || test "$?" = 124
-          tar -czf JasonStathamQuotes-linux-v1.2.tar.gz -C dist/linux .
+          tar -czf JasonStathamQuotes-linux-v1.3.tar.gz -C dist/linux .
       - name: Run distribution without Qt SDK in a clean container
         run: |
           docker run --rm -e LANG=C.UTF-8 -v "$PWD/dist/linux:/app:ro" ubuntu:22.04 bash -c '
@@ -52,4 +54,4 @@ jobs:
             dist/linux/
             docs/screenshots/linux.png
             *linux.txt
-            JasonStathamQuotes-linux-v1.2.tar.gz
+            JasonStathamQuotes-linux-v1.3.tar.gz

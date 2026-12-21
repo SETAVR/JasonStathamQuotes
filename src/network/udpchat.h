@@ -37,8 +37,8 @@ signals:
     void networkError(const QString &message);
     void logLine(const QString &line);
 private:
-    struct Peer { QString name; QHostAddress address; quint16 port; };
-    struct Pending { QHostAddress address; quint16 port; qint64 started; };
+    struct Peer { QString m_name; QHostAddress m_address; quint16 m_port; };
+    struct Pending { QHostAddress m_address; quint16 m_port; qint64 m_started; };
     static QList<QHostAddress> broadcastTargets();
     void readSocket(QUdpSocket *socket);
     void handlePacket(const QJsonObject &packet, const QHostAddress &address, quint16 port);

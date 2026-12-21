@@ -14,6 +14,9 @@
 #include <QVariant>
 
 namespace {
+constexpr int BUSY_TIMEOUT_MS = 1000;
+constexpr int SCHEMA_VERSION = 1;
+constexpr int LEGACY_FORMAT_VERSION = 1;
 bool fail(QString *error, const QString &text)
 {
     if (error) *error = text;
@@ -33,6 +36,7 @@ public:
         m_database = QSqlDatabase();
         QSqlDatabase::removeDatabase(m_name);
     }
+    // Создаём каталог при первом запуске и ограничиваем ожидание занятой базы.
     bool open(QString *error)
     {
         if (!QSqlDatabase::isDriverAvailable("QSQLITE"))
@@ -43,7 +47,7 @@ public:
         m_name = "quotes-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
         m_database = QSqlDatabase::addDatabase("QSQLITE", m_name);
         m_database.setDatabaseName(path);
-        m_database.setConnectOptions("QSQLITE_BUSY_TIMEOUT=1000");
+        m_database.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=%1").arg(BUSY_TIMEOUT_MS));
         if (!m_database.open()) return fail(error, m_database.lastError().text());
         return true;
     }
@@ -58,7 +62,7 @@ bool schemaState(const QSqlDatabase &db, bool &initialize, QString *error)
     QSqlQuery query(db);
     if (!query.exec("PRAGMA user_version") || !query.next()) return fail(error, query.lastError().text());
     const int version = query.value(0).toInt();
-    if (version == 1) { initialize = false; return true; }
+    if (version == SCHEMA_VERSION) { initialize = false; return true; }
     if (version != 0) return fail(error, QStringLiteral("Неподдерживаемая версия базы цитат."));
     if (!query.exec("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
         || !query.next()) return fail(error, query.lastError().text());
@@ -81,7 +85,7 @@ bool readLegacy(QStringList &quotes, QString *error)
     if (parse.error != QJsonParseError::NoError) return fail(error, parse.errorString());
     if (!doc.isObject()) return fail(error, QStringLiteral("Неверный формат прежнего JSON-сохранения."));
     const auto root = doc.object();
-    if (!root["formatVersion"].isDouble() || root["formatVersion"].toDouble() != 1
+    if (!root["formatVersion"].isDouble() || root["formatVersion"].toDouble() != LEGACY_FORMAT_VERSION
         || !root["quotes"].isArray() || root["quotes"].toArray().isEmpty())
         return fail(error, QStringLiteral("Неверная версия или структура прежнего JSON-сохранения."));
     QStringList loaded;
@@ -112,7 +116,7 @@ bool writeQuotes(QSqlDatabase &db, const QStringList &quotes, bool initialize, Q
         if (!query.exec()) return rollback(query.lastError().text());
     }
     query.finish();
-    if (initialize && !query.exec("PRAGMA user_version=1")) return rollback(query.lastError().text());
+    if (initialize && !query.exec(QStringLiteral("PRAGMA user_version=%1").arg(SCHEMA_VERSION))) return rollback(query.lastError().text());
     if (!db.commit()) return rollback(db.lastError().text());
     return true;
 }

@@ -38,6 +38,8 @@ protected:
 
 private:
     void setupCommands();
+    QString currentQuote() const;
+    void setupReminder(QAction *action);
     bool saveLibrary(bool notify = false);
     void updateStatus();
     void showQuote(bool animated = false);
@@ -63,6 +65,8 @@ private:
     QComboBox *m_sort;
     QStatusBar *m_status = nullptr;
     QTimer *m_saveTimer;
+    QTimer *m_reminderTimer;
+    QString m_reminderText;
     QAction *m_importAction;
     QAction *m_urlAction;
     bool m_dirty = false;

@@ -6,6 +6,7 @@ QByteArray Protocol::encode(const QJsonObject &packet)
     return QJsonDocument(packet).toJson(QJsonDocument::Compact);
 }
 
+// Проверяем размер, тип и обязательные поля до передачи пакета обработчику.
 bool Protocol::decode(const QByteArray &data, QJsonObject *packet, QString *error)
 {
     auto fail = [error](const QString &text) { if (error) *error = text; return false; };
@@ -28,7 +29,7 @@ bool Protocol::decode(const QByteArray &data, QJsonObject *packet, QString *erro
         return fail(QStringLiteral("Неизвестный тип пакета: %1").arg(type));
     if (type == "hello" || type == "hello_ack" || type == "msg") {
         const double port = obj["port"].toDouble(-1);
-        if (!hasText("name") || !obj["port"].isDouble() || port < 1 || port > 65535
+        if (!hasText("name") || !obj["port"].isDouble() || port < 1 || port > MAX_CHAT_PORT
             || port != int(port) || port == DISCOVERY_PORT)
             return fail(QStringLiteral("Неверные имя или порт чата"));
     }

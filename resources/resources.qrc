@@ -1,1 +1,8 @@
-<RCC><qresource prefix="/"><file>icons/book.png</file></qresource></RCC>
+<RCC>
+    <qresource prefix="/">
+        <file>icons/book.png</file>
+        <file>images/quote.xpm</file>
+        <file>styles/library.qss</file>
+        <file>translations/quotes_ru.qm</file>
+    </qresource>
+</RCC>

@@ -12,6 +12,7 @@ public:
     QuoteLabel(const QString &text, QWidget *parent) : QLabel(text, parent)
     {
         setObjectName("quoteLabel");
+        setTextFormat(Qt::PlainText);
         setAlignment(Qt::AlignCenter);
         setWordWrap(true);
         setContentsMargins(TEXT_MARGIN, TEXT_MARGIN, TEXT_MARGIN, TEXT_MARGIN);

@@ -6,6 +6,10 @@
 #include <QXmlStreamWriter>
 #include <QSaveFile>
 
+namespace {
+constexpr int FORMAT_VERSION = 1;
+}
+
 // Проверка формата до изменения результата: ошибка не оставляет частичный импорт.
 bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringList &quotes, QString *error)
 {
@@ -17,7 +21,7 @@ bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringL
         if (parseError.error != QJsonParseError::NoError) return fail(parseError.errorString());
         if (!doc.isObject()) return fail(QStringLiteral("Ожидался JSON-объект."));
         const auto obj = doc.object();
-        if (!obj["formatVersion"].isDouble() || obj["formatVersion"].toDouble() != 1 || !obj["quotes"].isArray())
+        if (!obj["formatVersion"].isDouble() || obj["formatVersion"].toDouble() != FORMAT_VERSION || !obj["quotes"].isArray())
             return fail(QStringLiteral("Ожидались formatVersion: 1 и массив quotes."));
         for (const auto &value : obj["quotes"].toArray()) {
             if (!value.isString()) return fail(QStringLiteral("Цитата должна быть строкой."));
@@ -25,7 +29,7 @@ bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringL
         }
     } else if (format.toLower() == "xml") {
         QXmlStreamReader xml(data);
-        if (!xml.readNextStartElement() || xml.name() != u"quotes" || xml.attributes().value("version") != u"1")
+        if (!xml.readNextStartElement() || xml.name() != u"quotes" || xml.attributes().value("version") != QString::number(FORMAT_VERSION))
             return fail(QStringLiteral("Ожидался корневой элемент quotes с version=1."));
         while (xml.readNextStartElement()) {
             if (xml.name() != u"quote") return fail(QStringLiteral("Ожидался элемент quote."));
@@ -47,11 +51,11 @@ bool QuoteFormats::save(const QString &path, const QString &format, const QStrin
     if (format.toLower() == "json") {
         QJsonArray array;
         for (const auto &quote : quotes) array.append(quote);
-        bytes = QJsonDocument(QJsonObject{{"formatVersion", 1}, {"quotes", array}}).toJson();
+        bytes = QJsonDocument(QJsonObject{{"formatVersion", FORMAT_VERSION}, {"quotes", array}}).toJson();
     } else if (format.toLower() == "xml") {
         QXmlStreamWriter xml(&bytes);
         xml.setAutoFormatting(true); xml.writeStartDocument();
-        xml.writeStartElement("quotes"); xml.writeAttribute("version", "1");
+        xml.writeStartElement("quotes"); xml.writeAttribute("version", QString::number(FORMAT_VERSION));
         for (const auto &quote : quotes) xml.writeTextElement("quote", quote);
         xml.writeEndElement(); xml.writeEndDocument();
         if (xml.hasError()) return fail(QStringLiteral("Не удалось сформировать XML."));

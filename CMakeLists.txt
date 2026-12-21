@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(JasonStathamQuotes VERSION 1.2 LANGUAGES CXX)
+project(JasonStathamQuotes VERSION 1.3 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Sql Network)
@@ -13,6 +13,7 @@ add_library(quotes_core STATIC
     src/api/quote_formats.cpp src/api/quote_formats.h
     src/models/quote_filter_model.cpp src/models/quote_filter_model.h
     src/network/quote_downloader.cpp src/network/quote_downloader.h
+    src/network/tcp_exchange.cpp src/network/tcp_exchange.h
     src/network/udpchat.cpp src/network/udpchat.h src/network/protocol.cpp src/network/protocol.h
     resources/resources.qrc)
 set(CMAKE_AUTORCC ON)

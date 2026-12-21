@@ -29,6 +29,8 @@
 #include <QSettings>
 #include <QCoreApplication>
 #include <QFileInfo>
+#include <QFile>
+#include <QTranslator>
 #include <QLineEdit>
 #include <QKeyEvent>
 #include <QStringListModel>
@@ -44,6 +46,7 @@ constexpr int LAYOUT_SPACING = 6;
 constexpr int QUOTE_INTERVAL_MS = 5000;
 constexpr int FADE_DURATION_MS = 300;
 constexpr int AUTOSAVE_INTERVAL_MS = 30000;
+constexpr int REMINDER_INTERVAL_MS = 60000;
 constexpr int STATUS_MESSAGE_MS = 5000;
 }
 
@@ -51,7 +54,16 @@ constexpr int STATUS_MESSAGE_MS = 5000;
 MainWindow::MainWindow(QWidget *parent)
     : QWidget(parent)
 {
-    Q_INIT_RESOURCE(resources);
+    // Единственный переводчик на приложение, в том числе при повторном открытии окна.
+    if (!qApp->findChild<QTranslator *>("libraryTranslator")) {
+        Q_INIT_RESOURCE(resources);
+        auto *translator = new QTranslator(qApp);
+        translator->setObjectName("libraryTranslator");
+        if (translator->load(":/translations/quotes_ru.qm"))
+            QCoreApplication::installTranslator(translator);
+    }
+    QFile style(":/styles/library.qss");
+    if (style.open(QIODevice::ReadOnly)) setStyleSheet(QString::fromUtf8(style.readAll()));
     setWindowIcon(QIcon(":/icons/book.png"));
     AppLog::write(QStringLiteral("Запуск приложения"));
     setWindowTitle(QStringLiteral("Библиотека цитат Джейсона Стейтема"));
@@ -98,7 +110,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *exportButton = new QPushButton(QStringLiteral("Экспорт"), this);
     exportButton->setObjectName("exportButton"); actions->addWidget(exportButton);
     connect(exportButton, &QPushButton::clicked, this, &MainWindow::exportQuotes);
-    auto *udpButton = new QPushButton(QStringLiteral("Обмен UDP"), this);
+    auto *udpButton = new QPushButton(QStringLiteral("Обмен UDP/TCP"), this);
     udpButton->setObjectName("udpButton"); actions->addWidget(udpButton);
     connect(udpButton, &QPushButton::clicked, this, &MainWindow::exchangeQuotes);
     connect(m_networkButton, &QPushButton::clicked, this, &MainWindow::chooseQuotesUrl);
@@ -276,13 +288,59 @@ void MainWindow::exportQuotes()
     m_status->showMessage(QStringLiteral("Экспорт завершён"), STATUS_MESSAGE_MS);
 }
 
-// UDP переносит одну выбранную цитату, не заменяя библиотеку получателя.
-void MainWindow::exchangeQuotes()
+// При отсутствии выделения используем цитату на верхней панели.
+QString MainWindow::currentQuote() const
 {
     const auto current = m_view->currentIndex();
-    const auto quote = current.isValid() ? current.data().toString()
+    return current.isValid() ? current.data().toString()
         : m_model->index(m_index, 0).data().toString();
-    UdpDialog dialog(quote, this);
+}
+
+// Одноразовое напоминание хранит текст выбранной цитаты независимо от сортировки.
+void MainWindow::setupReminder(QAction *action)
+{
+    action->setObjectName("reminderAction");
+    m_reminderTimer = new QTimer(this);
+    m_reminderTimer->setObjectName("reminderTimer");
+    m_reminderTimer->setSingleShot(true);
+    m_reminderTimer->setInterval(REMINDER_INTERVAL_MS);
+    connect(action, &QAction::triggered, this, [this, action] {
+        if (m_reminderTimer->isActive()) {
+            m_reminderTimer->stop();
+            m_reminderText.clear();
+            action->setText(tr("Remind me in one minute"));
+            m_status->showMessage(tr("Reminder cancelled."), STATUS_MESSAGE_MS);
+            return;
+        }
+        m_reminderText = currentQuote();
+        if (m_reminderText.trimmed().isEmpty()) {
+            m_status->showMessage(tr("Choose a quote first."), STATUS_MESSAGE_MS);
+            return;
+        }
+        action->setText(tr("Cancel reminder"));
+        m_reminderTimer->start();
+        m_status->showMessage(tr("Reminder set for one minute."), STATUS_MESSAGE_MS);
+    });
+    connect(m_reminderTimer, &QTimer::timeout, this, [this, action] {
+        action->setText(tr("Remind me in one minute"));
+        auto *notice = new QMessageBox(this);
+        notice->setObjectName("quoteReminder");
+        notice->setAttribute(Qt::WA_DeleteOnClose);
+        notice->setWindowTitle(tr("Quote reminder"));
+        notice->setIconPixmap(QPixmap(":/images/quote.xpm"));
+        notice->setTextFormat(Qt::PlainText);
+        notice->setText(m_reminderText);
+        notice->setStandardButtons(QMessageBox::Ok);
+        notice->open();
+        m_reminderText.clear();
+        AppLog::write(tr("Quote reminder"));
+    });
+}
+
+// Принятую по сети цитату добавляем только после подтверждения пользователя.
+void MainWindow::exchangeQuotes()
+{
+    UdpDialog dialog(currentQuote(), this);
     connect(&dialog, &UdpDialog::quoteAccepted, this, [this](const QString &text) { appendQuotes({text}); });
     AppLog::write(QStringLiteral("Открыт обмен UDP"));
     dialog.exec();
@@ -321,6 +379,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     settings.setValue("import/url", m_lastUrl);
     settings.sync();
     m_saveTimer->stop();
+    m_reminderTimer->stop();
     shutdownLoader();
     AppLog::write(QStringLiteral("Закрытие приложения"));
     event->accept();
@@ -422,6 +481,7 @@ void MainWindow::toggleAutoChange()
     }
 }
 
+// Останавливаем таймер и синхронизируем подпись кнопки.
 void MainWindow::stopAutoChange()
 {
     m_timer->stop();
@@ -433,10 +493,13 @@ void MainWindow::stopAutoChange()
 // Добавление строк без замены уже существующей библиотеки.
 void MainWindow::appendQuotes(const QStringList &quotes)
 {
-    const int first = m_model->rowCount();
-    m_model->insertRows(first, static_cast<int>(quotes.size()));
-    for (int i = 0; i < quotes.size(); ++i)
-        m_model->setData(m_model->index(first + i, 0), quotes.at(i), Qt::EditRole);
+    if (quotes.isEmpty()) return;
+    // Одно обновление модели вместо пересортировки и записи в журнал на каждую строку.
+    auto all = m_model->stringList();
+    all.append(quotes);
+    m_model->setStringList(all);
+    m_dirty = true;
+    updateStatus();
     updateQuote();
     AppLog::write(QStringLiteral("Добавлено цитат: %1").arg(quotes.size()));
 }
@@ -465,10 +528,12 @@ void MainWindow::removeQuote()
         QMessageBox::information(this, QStringLiteral("Удаление"), QStringLiteral("Выберите цитату в списке."));
         return;
     }
+    const QPersistentModelIndex source = m_proxy->mapToSource(index);
     if (QMessageBox::question(this, QStringLiteral("Удаление"), QStringLiteral("Удалить выбранную цитату?"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
-    const int row = m_proxy->mapToSource(index).row();
-    m_model->removeRow(row);
+    if (!source.isValid()) return; // Импорт мог обновить список во время подтверждения.
+    const int row = source.row();
+    if (!m_model->removeRow(row)) return;
     AppLog::write(QStringLiteral("Удалена цитата"));
     if (row < m_index) --m_index;
     if (m_index >= m_model->rowCount()) m_index = 0;
@@ -481,10 +546,10 @@ void MainWindow::setupCommands()
 {
     auto *menu = new QMenuBar(this); menu->setObjectName("mainMenu");
     m_layout->insertWidget(0, menu);
-    auto *file = menu->addMenu(QStringLiteral("Файл"));
-    auto *edit = menu->addMenu(QStringLiteral("Правка"));
-    auto *view = menu->addMenu(QStringLiteral("Вид"));
-    auto *help = menu->addMenu(QStringLiteral("Справка"));
+    auto *file = menu->addMenu(tr("File"));
+    auto *edit = menu->addMenu(tr("Edit"));
+    auto *view = menu->addMenu(tr("View"));
+    auto *help = menu->addMenu(tr("Help"));
     auto command = [this](QMenu *parent, const QString &text, const QString &name,
                            const QKeySequence &key, auto slot) {
         auto *action = parent->addAction(text); action->setObjectName(name);
@@ -499,7 +564,7 @@ void MainWindow::setupCommands()
         [this] { chooseQuotesFile(); });
     m_urlAction = command(file, QStringLiteral("Загрузить по ссылке"), "urlAction", {}, [this] { chooseQuotesUrl(); });
     command(file, QStringLiteral("Экспорт JSON/XML"), "exportAction", {}, [this] { exportQuotes(); });
-    command(file, QStringLiteral("Обмен UDP"), "udpAction", {}, [this] { exchangeQuotes(); });
+    command(file, QStringLiteral("Обмен UDP/TCP"), "udpAction", {}, [this] { exchangeQuotes(); });
     file->addSeparator();
     command(file, QStringLiteral("Выход"), "exitAction", QKeySequence::Quit, [this] { close(); });
     command(edit, QStringLiteral("Редактировать цитату"), "editAction", {}, [this] {
@@ -511,12 +576,13 @@ void MainWindow::setupCommands()
     });
     command(view, QStringLiteral("Показать/скрыть цитату"), "visibilityAction", {}, [this] { toggleQuote(); });
     command(view, QStringLiteral("Автосмена (Ctrl+Пробел)"), "autoAction", {}, [this] { toggleAutoChange(); });
+    setupReminder(view->addAction(tr("Remind me in one minute")));
     command(view, QStringLiteral("Сбросить поиск и сортировку"), "resetViewAction", {}, [this] {
         m_search->clear(); m_category->setCurrentIndex(0); m_sort->setCurrentIndex(0);
     });
     command(help, QStringLiteral("О программе"), "aboutAction", {}, [this] {
         QMessageBox::information(this, QStringLiteral("О программе"),
-            QStringLiteral("Библиотека цитат Джейсона Стейтема 1.2\n"
+            QStringLiteral("Библиотека цитат Джейсона Стейтема 1.3\n"
                 "Ctrl+N - добавить, Ctrl+S - сохранить, Ctrl+F - поиск.\n"
                 "Автосохранение изменений каждые 30 секунд.\nЖурнал: %1").arg(AppLog::filePath()));
     });

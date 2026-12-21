@@ -39,6 +39,7 @@
 #include <QFileDialog>
 #include <QGraphicsOpacityEffect>
 
+// Проверки библиотеки в изолированном профиле, включая окна и локальную сеть.
 class Checks : public QObject {
     Q_OBJECT
 private slots:
@@ -105,6 +106,59 @@ private slots:
         QVERIFY(!sender.sendMessage(QHostAddress::LocalHost, port, QStringLiteral("Полученная цитата"), true, &error).isEmpty());
         QTRY_COMPARE(accepted.size(), 1); QCOMPARE(accepted[0][0].toString(), QStringLiteral("Полученная цитата"));
         dialog.findChild<QPushButton *>("udpStop")->click(); dialog.close();
+    }
+    void resourcesAndReminder() {
+        MainWindow w;
+        QVERIFY(!w.windowIcon().pixmap(16).isNull());
+        QVERIFY(w.styleSheet().contains("#quoteSearch"));
+        QCOMPARE(w.findChild<QMenuBar *>("mainMenu")->actions().first()->text(), QStringLiteral("Файл"));
+        auto *action = w.findChild<QAction *>("reminderAction");
+        auto *timer = w.findChild<QTimer *>("reminderTimer");
+        auto *view = w.findChild<QListView *>("quoteView");
+        QVERIFY(action && timer && view);
+        QCOMPARE(timer->interval(), 60000);
+        action->trigger();
+        QVERIFY(timer->isActive());
+        action->trigger();
+        QVERIFY(!timer->isActive());
+        const auto selected = view->model()->index(1, 0);
+        view->setCurrentIndex(selected);
+        timer->setInterval(50);
+        action->trigger();
+        view->setCurrentIndex(view->model()->index(0, 0));
+        QTRY_VERIFY(w.findChild<QMessageBox *>("quoteReminder"));
+        auto *box = w.findChild<QMessageBox *>("quoteReminder");
+        QCOMPARE(box->text(), selected.data().toString());
+        QCOMPARE(box->windowTitle(), QStringLiteral("Напоминание о цитате"));
+        QVERIFY(!box->iconPixmap().isNull());
+        QVERIFY(!timer->isActive());
+        box->accept();
+        w.close();
+    }
+    void tcpDialogExchange() {
+        const QString text = QStringLiteral("Цитата\nс переносом и <тегом>");
+        UdpDialog receiver("Receiver"), sender(text);
+        for (auto *dialog : {&receiver, &sender}) {
+            QTcpServer picker;
+            QVERIFY(picker.listen(QHostAddress::AnyIPv4, 0));
+            dialog->findChild<QSpinBox *>("udpPort")->setValue(picker.serverPort());
+            picker.close();
+            dialog->findChild<QComboBox *>("exchangeProtocol")->setCurrentText("TCP");
+            dialog->show();
+            dialog->findChild<QPushButton *>("udpStart")->click();
+            QVERIFY(dialog->findChild<QPushButton *>("udpStop")->isEnabled());
+        }
+        sender.findChild<QSpinBox *>("udpTargetPort")->setValue(receiver.findChild<QSpinBox *>("udpPort")->value());
+        QSignalSpy accepted(&receiver, &UdpDialog::quoteAccepted);
+        QTimer closer;
+        connect(&closer, &QTimer::timeout, &receiver, [&receiver] {
+            if (auto *box = receiver.findChild<QMessageBox *>()) box->button(QMessageBox::Yes)->click();
+        });
+        closer.start(30);
+        sender.findChild<QPushButton *>("udpSend")->click();
+        QTRY_COMPARE(accepted.size(), 1);
+        QCOMPARE(accepted.first().first().toString(), text);
+        for (auto *dialog : {&receiver, &sender}) dialog->findChild<QPushButton *>("udpStop")->click();
     }
     void sqliteRoundTripAndEmpty() {
         QString error; QStringList result;

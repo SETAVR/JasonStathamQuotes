@@ -1,0 +1,8 @@
+QLineEdit#quoteSearch:focus {
+    border: 1px solid #3498db;
+    border-radius: 3px;
+    padding: 2px;
+}
+QMessageBox#quoteReminder QLabel#qt_msgbox_label {
+    font-weight: bold;
+}
