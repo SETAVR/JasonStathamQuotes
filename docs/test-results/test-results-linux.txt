@@ -1,8 +1,8 @@
 Internal ctest changing into directory: /home/runner/work/JasonStathamQuotes/JasonStathamQuotes/build
 Test project /home/runner/work/JasonStathamQuotes/JasonStathamQuotes/build
     Start 1: quotes_tests
-1/1 Test #1: quotes_tests .....................   Passed    5.11 sec
+1/1 Test #1: quotes_tests .....................   Passed    5.14 sec
 
 100% tests passed, 0 tests failed out of 1
 
-Total Test time (real) =   5.17 sec
+Total Test time (real) =   5.14 sec

@@ -2,10 +2,12 @@
 
 ## Автоматические тесты
 
-Один набор CTest содержит шестнадцать проверок Qt Test (плюс initTestCase и cleanupTestCase):
+Один набор CTest содержит восемнадцать проверок Qt Test (плюс initTestCase и cleanupTestCase):
 
 | Проверка | Ожидаемый результат |
 |---|---|
+| resourcesAndReminder | Приложение загружает иконку, стиль, перевод и рисунок. Напоминание можно отменить. После смены строки оно показывает первоначальный текст. |
+| tcpDialogExchange | Два окна обмениваются цитатой по TCP через 127.0.0.1. После подтверждения сохраняются перенос строки и угловые скобки. |
 | formats | JSON/XML читаются; повреждение и неверная версия не меняют результат. |
 | exportRoundTrip | JSON/XML сохраняют спецсимволы, переносы, пробелы, пустые строки, порядок, повторы и пустую библиотеку; ошибка записи сообщается. |
 | udpExchangeAndTimeout | Датаграмма и ACK приходят, занятый порт и большой пакет отклоняются, отсутствие ACK даёт таймаут. |
@@ -23,9 +25,9 @@
 | invalidEditAndRapidActions | Пустая правка отклоняется, допустимые пробелы сохраняются; быстрые повторные действия не оставляют лишних меток. |
 | visibilityAndTimer | Скрытие удаляет метку и останавливает таймер; показ создаёт метку. |
 
-Windows: Qt 6.8.3, MSVC x64, нативная платформа `windows`. Решение Visual Studio собрано через MSBuild. Итог Qt Test: **18 passed, 0 failed** (16 проверок и две служебные). [Лог Windows](test-results/windows.txt), [проверка решения](test-results/visual-studio.txt).
+Windows: Qt 6.8.3, MSVC x64, нативная платформа `windows`. Решение Visual Studio собрано через MSBuild. Итог Qt Test: **20 passed, 0 failed** (18 проверок и две служебные). [Лог Windows](test-results/windows.txt), [проверка решения](test-results/visual-studio.txt).
 
-Linux: Ubuntu 22.04, Qt 6.8.3, GCC, `xcb` под Xvfb. [Проверка v1.2 в GitHub Actions](https://github.com/SETAVR/JasonStathamQuotes/actions/runs/50483461515) включает сборку, тот же набор тестов (18 passed, 0 failed), снимок реального окна Linux, Valgrind, CMake deploy и запуск дистрибутива в отдельном контейнере Ubuntu без Qt SDK. Логи сохранены в [test-results](test-results/). Снимок Linux получен в виртуальном экране X11 на Ubuntu, а не на локальном Linux-компьютере.
+Linux: Ubuntu 22.04, Qt 6.8.3, GCC, `xcb` под Xvfb. [Проверка v1.3 в GitHub Actions](https://github.com/SETAVR/JasonStathamQuotes/actions/runs/50852203223) включает сборку, тот же набор тестов (20 passed, 0 failed), снимок реального окна Linux, ASan и LSan, CMake deploy и запуск дистрибутива в отдельном контейнере Ubuntu без Qt SDK. Логи сохранены в [test-results](test-results/). Снимок Linux получен в виртуальном экране X11 на Ubuntu, а не на локальном Linux-компьютере.
 
 Сборки MSVC с /W4 и GCC с -Wall -Wextra -Wpedantic завершены без предупреждений компилятора. У установленного Windows Qt SDK отсутствует translations/catalogs.json: предупреждение windeployqt относится к комплекту переводов, запуску приложения не мешает. [Результат сборок](test-results/compiler.txt).
 
@@ -33,7 +35,7 @@ EXE Windows проверен с PATH, содержащим только Windows/
 
 ## Проверка памяти
 
-Valgrind запускает весь набор Qt Test на Ubuntu. Ошибки доступа, освобождения и определённые утечки приводят к ошибке CI. Для воспроизводимости отключены JIT регулярных выражений Qt и XCB OpenGL integration. В tests/valgrind.supp исключён только наблюдаемый стек записи неинициализированных байтов заполнения при инициализации экрана внутри Qt/XCB; код приложения и утечки этим правилом не исключаются. В проверенном прогоне определённые и косвенные утечки — 0 байт, ошибок — 0, подавлен один внешний контекст Qt/XCB. Possibly lost — 384 байта в TLS потока Qt/DBus для accessibility; still reachable — 107 203 байта библиотечных объектов. Нулевая занятая память при выходе не заявляется. Полный отчёт сохранён в [memory-linux.txt](test-results/memory-linux.txt).
+В GitHub Actions отдельная сборка Debug запускает все тесты с AddressSanitizer и LeakSanitizer. Включены detect_leaks=1 и halt_on_error=1. При ошибке проверка останавливается. [Лог запуска](test-results/memory-linux.txt) содержит результаты тестов и итог проверки памяти без подавлений.
 
 После перезагрузки проверены открытие решения в Visual Studio и запуск приложения по F5 с отладчиком в конфигурации Release x64. Главное окно открылось, библиотека и элементы управления отобразились корректно. Сборка решения MSBuild, CMake-пресет и автономный EXE также проверены. [Порядок запуска](visual-studio.md).
 

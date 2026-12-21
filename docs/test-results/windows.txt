@@ -5,6 +5,10 @@ PASS   : Checks::formats()
 PASS   : Checks::exportRoundTrip()
 PASS   : Checks::udpExchangeAndTimeout()
 PASS   : Checks::udpDialogAcceptance()
+QDEBUG : Checks::resourcesAndReminder() [CREATE] QuoteLabel
+QDEBUG : Checks::resourcesAndReminder() [DESTROY] QuoteLabel
+PASS   : Checks::resourcesAndReminder()
+PASS   : Checks::tcpDialogExchange()
 PASS   : Checks::sqliteRoundTripAndEmpty()
 PASS   : Checks::sqliteRollback()
 PASS   : Checks::legacyMigration()
@@ -361,5 +365,5 @@ QDEBUG : Checks::visibilityAndTimer() [CREATE] QuoteLabel
 QDEBUG : Checks::visibilityAndTimer() [DESTROY] QuoteLabel
 PASS   : Checks::visibilityAndTimer()
 PASS   : Checks::cleanupTestCase()
-Totals: 18 passed, 0 failed, 0 skipped, 0 blacklisted, 4831ms
+Totals: 20 passed, 0 failed, 0 skipped, 0 blacklisted, 5293ms
 ********* Finished testing of Checks *********

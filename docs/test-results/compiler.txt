@@ -1,7 +1,7 @@
-Version: v1.2
+Version: v1.3
 Windows: MSVC 14.52, /W4 /utf-8, no C++ compiler warnings/errors.
 Linux: GCC, -Wall -Wextra -Wpedantic, 0 compiler diagnostics.
-GitHub Actions run: https://github.com/SETAVR/JasonStathamQuotes/actions/runs/50483461515
-Linux Qt Test (Valgrind run):
-2026-12-19T11:48:49.9530822Z Totals: 18 passed, 0 failed, 0 skipped, 0 blacklisted, 24058ms
+GitHub Actions run: https://github.com/SETAVR/JasonStathamQuotes/actions/runs/50852203223
+Linux Qt Test (ASan + LSan run):
+2026-12-21T17:00:20.8975710Z Totals: 20 passed, 0 failed, 0 skipped, 0 blacklisted, 5014ms
 Windows deploy: the installed Qt SDK warns about missing translations/catalogs.json; this is a windeployqt warning, not a C++ compiler warning. The program and its distribution launch successfully.
