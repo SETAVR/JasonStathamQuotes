@@ -63,11 +63,9 @@ Qt Test/CTest: [tests/quotes_tests.cpp](../tests/quotes_tests.cpp). Исполь
 cmake --install build --config Release --prefix "полный/путь/dist/windows"
 # Для Linux:
 cmake --install build --prefix "$PWD/dist/linux"
-cp packaging/run.sh dist/linux/
-chmod +x dist/linux/run.sh
 ```
 
-Qt deployment API вызывается установочным сценарием CMake; пути EXE заключены в кавычки, чтобы поддержать пробелы в каталоге проекта. В Windows используются windeployqt, `bin/qt.conf` и `plugins`; при упаковке включается Microsoft Visual C++ Runtime из каталога Redist MSVC. Linux содержит `bin`, `lib`, `plugins` и `run.sh`. Не копируйте только EXE или бинарный файл Linux: нужны библиотеки и плагины, в том числе QSQLITE и платформенный плагин. Тестовые исполняемые файлы в дистрибутив не входят.
+CMake устанавливает приложение и `qt.conf` в корень папки своей ОС. В Windows рядом с `JasonStathamQuotes.exe` находятся DLL Qt и Visual C++ Runtime. В Linux программа `JasonStathamQuotes` ищет библиотеки в `$ORIGIN/lib`. Скрипт `run.sh` позволяет запустить её из любого рабочего каталога. Плагины Qt, включая QSQLITE, остаются в `plugins`. Для переноса копируйте папку целиком.
 
 Перед релизом: сборка, CTest, запуск упакованного приложения, скриншоты двух ОС, проверка документации, затем тег новой версии (текущий — v1.3). Бинарные каталоги исключены из Git; готовые архивы прикреплены к релизу.
 

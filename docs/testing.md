@@ -27,11 +27,11 @@
 
 Windows: Qt 6.8.3, MSVC x64, нативная платформа `windows`. Решение Visual Studio собрано через MSBuild. Итог Qt Test: **20 passed, 0 failed** (18 проверок и две служебные). [Лог Windows](test-results/windows.txt), [проверка решения](test-results/visual-studio.txt).
 
-Linux: Ubuntu 22.04, Qt 6.8.3, GCC, `xcb` под Xvfb. [Проверка v1.3 в GitHub Actions](https://github.com/SETAVR/JasonStathamQuotes/actions/runs/50852203223) включает сборку, тот же набор тестов (20 passed, 0 failed), снимок реального окна Linux, ASan и LSan, CMake deploy и запуск дистрибутива в отдельном контейнере Ubuntu без Qt SDK. Логи сохранены в [test-results](test-results/). Снимок Linux получен в виртуальном экране X11 на Ubuntu, а не на локальном Linux-компьютере.
+Linux: Ubuntu 22.04, Qt 6.8.3, GCC, `xcb` под Xvfb. [Проверка v1.3 в GitHub Actions](https://github.com/SETAVR/JasonStathamQuotes/actions/runs/50884732233) включает сборку, тот же набор тестов (20 passed, 0 failed), снимок реального окна Linux, ASan и LSan, CMake deploy и запуск дистрибутива в отдельном контейнере Ubuntu без Qt SDK. Логи сохранены в [test-results](test-results/). Снимок Linux получен в виртуальном экране X11 на Ubuntu, а не на локальном Linux-компьютере.
 
 Сборки MSVC с /W4 и GCC с -Wall -Wextra -Wpedantic завершены без предупреждений компилятора. У установленного Windows Qt SDK отсутствует translations/catalogs.json: предупреждение windeployqt относится к комплекту переводов, запуску приложения не мешает. [Результат сборок](test-results/compiler.txt).
 
-EXE Windows проверен с PATH, содержащим только Windows/System32: библиотеки Qt загружены из дистрибутива. Linux-архив проверен в чистом контейнере Ubuntu с системными библиотеками X11/OpenGL, без Qt SDK. Это проверка запуска; полное поведение функций проверяется Qt Test на обеих ОС. [Windows](test-results/deployed-windows.txt), [Linux](test-results/clean-container-linux.txt).
+EXE Windows проверен с PATH, содержащим только Windows/System32: библиотеки Qt загружены из дистрибутива. В чистом контейнере Ubuntu с системными библиотеками X11/OpenGL без Qt SDK проверены прямой запуск JasonStathamQuotes и запуск через run.sh. Это проверка запуска; полное поведение функций проверяется Qt Test на обеих ОС. [Windows](test-results/deployed-windows.txt), [Linux](test-results/clean-container-linux.txt).
 
 ## Проверка памяти
 
@@ -41,7 +41,7 @@ EXE Windows проверен с PATH, содержащим только Windows/
 
 ## Сценарий демонстрации на двух ОС
 
-1. Распаковать дистрибутив. Windows: `bin/JasonStathamQuotes.exe`; Linux: `./run.sh`.
+1. В Windows открыть `dist/windows/JasonStathamQuotes.exe`. В Linux перейти в `dist/linux/` и запустить `./JasonStathamQuotes` или `./run.sh`.
 2. Показать список и рамку; изменить размер окна.
 3. Добавить цитату, изменить двойным щелчком, удалить с подтверждением.
    Проверить Ctrl+N, пустую правку и отмену удаления. Нажать Ctrl+F, найти фразу, включить фильтр и сортировку; отредактировать найденную строку. Сбросить отображение через меню «Вид».

@@ -4,10 +4,12 @@
 
 ## Установка и запуск v1.3
 
-Скачайте архив для своей ОС из [релиза v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) и распакуйте целиком. Qt включён в дистрибутив.
+В собранном проекте программа запускается из папки своей ОС.
 
-- Windows x64: `bin/JasonStathamQuotes.exe`.
-- Ubuntu 22.04 x86_64, X11: `chmod +x run.sh bin/JasonStathamQuotes`, затем `./run.sh`. [Зависимости Linux](docs/linux-runtime.md).
+- **Windows x64** — откройте `dist/windows/JasonStathamQuotes.exe`.
+- **Linux x86_64** — из `dist/linux/` выполните `./JasonStathamQuotes` или `./run.sh`. [Зависимости Linux](docs/linux-runtime.md).
+
+При переносе копируйте папку целиком. В [архивах прежней сборки v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) исполняемые файлы находятся в подпапке `bin`.
 
 **Visual Studio:** [подготовка решения и запуск по F5](docs/visual-studio.md). В нашей папке можно выполнить `Prepare-VisualStudio.cmd`; решение появится в `out/vs/`.
 
@@ -22,7 +24,7 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --prefix "полный/путь/dist/windows"
 ```
 
-В Linux префикс установки — `dist/linux`; скопируйте туда `packaging/run.sh`. Подробности и подготовка окружения — в руководстве разработчика. Сохранена также сборка через `JasonStathamQuotes.pro`.
+В Linux укажите полный путь к `dist/linux`. CMake установит и программу, и `run.sh`. Подробности и подготовка окружения — в руководстве разработчика. Сохранена также сборка через `JasonStathamQuotes.pro`.
 
 ## Документация
 

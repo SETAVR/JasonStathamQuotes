@@ -2,10 +2,12 @@
 
 ## Установка и запуск
 
-Скачайте архив своей ОС из [релиза v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) и распакуйте полностью. Исходные девять шуточных цитат уже включены в приложение.
+Девять исходных цитат уже включены в приложение. При переносе копируйте всю папку своей ОС вместе с библиотеками и плагинами.
 
-- **Windows x64:** запустите `bin/JasonStathamQuotes.exe`. Переносите весь каталог, включая DLL и `plugins`, а не один EXE. Qt устанавливать не требуется.
-- **Linux x86_64:** выполните `chmod +x run.sh bin/JasonStathamQuotes`, затем `./run.sh`. Проверенная среда — Ubuntu 22.04 с X11. Системные зависимости перечислены в [инструкции Linux](linux-runtime.md).
+- **Windows x64** — дважды щёлкните `dist/windows/JasonStathamQuotes.exe`.
+- **Linux x86_64** — откройте терминал в `dist/linux/` и выполните `./JasonStathamQuotes` или `./run.sh`. Если при копировании сбросились права, сначала выполните `chmod +x JasonStathamQuotes run.sh`. [Зависимости Ubuntu 22.04](linux-runtime.md).
+
+В [архивах прежней сборки v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) исполняемые файлы лежат в подпапке `bin`.
 
 ## Работа с цитатами
 

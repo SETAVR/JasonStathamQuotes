@@ -2,10 +2,10 @@ Version: v1.3
 Windows x64 standalone distribution: PASS
 PATH contains only Windows and System32; QT_PLUGIN_PATH and QML2_IMPORT_PATH unset.
 Process remained running. Qt modules and plugins loaded from the distribution:
-dist/windows/bin/Qt6Sql.dll
-dist/windows/bin/Qt6Widgets.dll
-dist/windows/bin/Qt6Network.dll
-dist/windows/bin/Qt6Gui.dll
-dist/windows/bin/Qt6Core.dll
+dist/windows/Qt6Sql.dll
+dist/windows/Qt6Widgets.dll
+dist/windows/Qt6Gui.dll
+dist/windows/Qt6Network.dll
+dist/windows/Qt6Core.dll
 dist/windows/plugins/platforms/qwindows.dll
 dist/windows/plugins/sqldrivers/qsqlite.dll

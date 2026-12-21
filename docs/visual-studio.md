@@ -2,7 +2,9 @@
 
 ## Готовая программа
 
-Скачайте Windows-архив [релиза v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) и распакуйте целиком. Запустите `bin/JasonStathamQuotes.exe`. В локальной папке проекта тот же дистрибутив находится в `dist/windows/`. DLL и каталог plugins должны оставаться рядом согласно структуре архива. Устанавливать Qt или Visual Studio для готового дистрибутива не требуется.
+Откройте `dist/windows/JasonStathamQuotes.exe`. Оставьте рядом с ним DLL, `qt.conf` и папку `plugins`. Для запуска готовой программы Qt и Visual Studio устанавливать не нужно.
+
+В [архиве прежней сборки v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) файл `JasonStathamQuotes.exe` лежит в подпапке `bin`.
 
 ## Подготовка решения
 
