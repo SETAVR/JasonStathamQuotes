@@ -29,7 +29,7 @@ UdpChat::UdpChat(QObject *parent) : QObject(parent), m_ackTimer(new QTimer(this)
 }
 UdpChat::~UdpChat() { stop(); }
 
-// Собираем локальные адреса для отображения в журнале сеанса.
+// Возвращаем адреса IPv4 внешних интерфейсов без повторов и loopback.
 QStringList UdpChat::localAddresses()
 {
     QStringList result;
@@ -60,6 +60,7 @@ QList<QHostAddress> UdpChat::broadcastTargets()
     return targets;
 }
 
+// Проверяем фактическое состояние обоих сокетов после привязки к портам.
 bool UdpChat::isRunning() const
 {
     return m_chatSocket && m_discoverySocket && m_port != 0
@@ -67,7 +68,7 @@ bool UdpChat::isRunning() const
         && m_discoverySocket->state() == QAbstractSocket::BoundState;
 }
 
-// Личный порт монополен, общий порт обнаружения допускает несколько процессов.
+// Запускаем сеанс, только если удалось открыть оба порта.
 bool UdpChat::start(const QString &name, quint16 port, QString *error)
 {
     stop();
@@ -86,6 +87,7 @@ bool UdpChat::start(const QString &name, quint16 port, QString *error)
             emit networkError(socket->errorString());
         });
     }
+    // Личный порт занимает один экземпляр. Порт обнаружения делят все экземпляры.
     if (!m_chatSocket->bind(QHostAddress::AnyIPv4, port, QUdpSocket::DontShareAddress)) {
         const auto message = QStringLiteral("Порт чата %1 занят или недоступен: %2").arg(port).arg(m_chatSocket->errorString());
         stop(); return fail(message);
@@ -103,7 +105,7 @@ bool UdpChat::start(const QString &name, quint16 port, QString *error)
     return true;
 }
 
-// Прощание перед закрытием сокетов; сброс ожиданий и истории сеанса.
+// Уведомляем соседей до закрытия сокетов и очищаем историю текущего сеанса.
 void UdpChat::stop()
 {
     if (isRunning()) sendBye();
@@ -202,6 +204,7 @@ void UdpChat::readSocket(QUdpSocket *socket)
 void UdpChat::handlePacket(const QJsonObject &packet, const QHostAddress &address, quint16 sourcePort)
 {
     const auto id = packet["id"].toString();
+    // Собственная широковещательная рассылка может вернуться на тот же компьютер.
     if (id == m_id) return;
     const auto type = packet["type"].toString();
     const auto name = packet["name"].toString();
@@ -215,7 +218,9 @@ void UdpChat::handlePacket(const QJsonObject &packet, const QHostAddress &addres
         if (m_peers.remove(id)) { emit peerLeft(id, name); emit logLine(QStringLiteral("[BYE] %1 вышел из сети").arg(name)); }
     } else if (type == "msg") {
         const auto msgId = packet["msgId"].toString();
+        // Подтверждаем и повторный пакет на случай потери первого ACK.
         if (packet["ack"].toBool()) send({{"type", "ack"}, {"id", m_id}, {"ackFor", msgId}}, address, sourcePort);
+        // В окно передаём только первое сообщение с этой парой отправителя и номера.
         const auto key = id + ":" + msgId;
         if (!m_seen.contains(key)) {
             m_seen.insert(key); m_seenOrder.enqueue(key);
@@ -227,6 +232,7 @@ void UdpChat::handlePacket(const QJsonObject &packet, const QHostAddress &addres
     } else if (type == "ack") {
         const auto msgId = packet["ackFor"].toString();
         const auto it = m_pending.constFind(msgId);
+        // Засчитываем ACK, только если адрес и порт совпали с адресатом сообщения.
         if (it != m_pending.cend() && it->m_address == address && it->m_port == sourcePort) {
             m_pending.remove(msgId);
             emit logLine(QStringLiteral("[ACK] подтверждена доставка, код %1").arg(msgId.left(Protocol::MESSAGE_ID_LENGTH)));

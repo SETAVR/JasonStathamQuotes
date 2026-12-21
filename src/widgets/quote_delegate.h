@@ -1,9 +1,12 @@
+/**************************************************************************
+ * QuoteDelegate управляет редактированием одной цитаты в списке.
+ *************************************************************************/
 #ifndef QUOTE_DELEGATE_H
 #define QUOTE_DELEGATE_H
 
 #include <QStyledItemDelegate>
 
-// Only virtual editing methods are overridden; no own Q_OBJECT is needed.
+// Делегат переносит текст между моделью и редактором и отклоняет пустую правку.
 class QuoteDelegate : public QStyledItemDelegate
 {
 public:

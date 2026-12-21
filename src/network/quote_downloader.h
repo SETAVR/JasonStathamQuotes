@@ -1,3 +1,6 @@
+/**************************************************************************
+ * QuoteDownloader загружает цитаты по HTTP и HTTPS.
+ *************************************************************************/
 #ifndef QUOTE_DOWNLOADER_H
 #define QUOTE_DOWNLOADER_H
 #include <QObject>
@@ -6,7 +9,7 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
-// Асинхронная HTTP-загрузка с ограничением размера и отменой при закрытии.
+// Объект следит за размером ответа и позволяет прервать запрос при закрытии окна.
 class QuoteDownloader : public QObject
 {
     Q_OBJECT

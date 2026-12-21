@@ -51,6 +51,7 @@ UdpDialog::UdpDialog(const QString &quote, QWidget *parent)
     target->addWidget(new QLabel(QStringLiteral("Адресат:"), this)); target->addWidget(m_address, 1); target->addWidget(m_targetPort); target->addWidget(m_send); root->addLayout(target);
     m_status = new QLabel(this); m_status->setWordWrap(true); m_status->setObjectName("udpStatus"); root->addWidget(m_status);
     m_log = new QPlainTextEdit(this); m_log->setReadOnly(true); m_log->setObjectName("udpLog"); root->addWidget(m_log);
+    // Список соседей нужен только UDP. Для TCP адрес и порт вводят вручную.
     connect(m_protocol, &QComboBox::currentIndexChanged, this, [this, peersLabel](int index) {
         peersLabel->setVisible(index == 0);
         m_peers->setVisible(index == 0);
@@ -84,10 +85,12 @@ UdpDialog::UdpDialog(const QString &quote, QWidget *parent)
     connect(m_chat, &UdpChat::deliveryConfirmed, this, [this](const QString &id) { log(QStringLiteral("[%1] цитата доставлена").arg(id.left(Protocol::MESSAGE_ID_LENGTH))); });
     connect(m_chat, &UdpChat::deliveryTimedOut, this, [this](const QString &id) { log(QStringLiteral("[%1] доставка не подтверждена").arg(id.left(Protocol::MESSAGE_ID_LENGTH))); });
     connect(m_chat, &UdpChat::peerFound, this, [this](const QString &id, const QString &name, const QHostAddress &address, quint16 port) {
+        // Повторный ответ знакомого узла обновляет его адрес в уже существующей строке.
         QListWidgetItem *item = nullptr;
         for (int i = 0; i < m_peers->count(); ++i) if (m_peers->item(i)->data(Qt::UserRole).toString() == id) { item = m_peers->item(i); break; }
         if (!item) item = new QListWidgetItem(m_peers);
         item->setText(QStringLiteral("%1 — %2:%3").arg(name, address.toString()).arg(port));
+        // Храним адрес и порт отдельно, чтобы не разбирать текст строки при выборе соседа.
         item->setData(Qt::UserRole, id); item->setData(Qt::UserRole + 1, address.toString()); item->setData(Qt::UserRole + 2, port);
     });
     connect(m_peers, &QListWidget::itemSelectionChanged, this, [this] {
@@ -97,6 +100,7 @@ UdpDialog::UdpDialog(const QString &quote, QWidget *parent)
     connect(m_chat, &UdpChat::peerLeft, this, [this](const QString &id, const QString &) {
         for (int i = m_peers->count() - 1; i >= 0; --i) if (m_peers->item(i)->data(Qt::UserRole).toString() == id) delete m_peers->takeItem(i);
     });
+    // Для обоих протоколов решение о добавлении принимает получатель.
     auto confirm = [this](const QString &name, const QString &text) {
         const auto message = QStringLiteral("%1 прислал цитату:\n\n%2\n\nДобавить в библиотеку?").arg(name, text);
         // Сетевой ввод отображается как текст, а не как HTML.

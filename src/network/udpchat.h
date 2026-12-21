@@ -1,3 +1,6 @@
+/**************************************************************************
+ * UdpChat находит соседей и обменивается цитатами по UDP.
+ *************************************************************************/
 #ifndef UDPCHAT_H
 #define UDPCHAT_H
 
@@ -11,7 +14,7 @@
 class QUdpSocket;
 class QTimer;
 
-// Два UDP-сокета: обнаружение соседей и личный обмен с ACK и подавлением повторов.
+// Общий порт служит для поиска, личный принимает цитаты и подтверждения доставки.
 class UdpChat : public QObject
 {
     Q_OBJECT
@@ -37,7 +40,9 @@ signals:
     void networkError(const QString &message);
     void logLine(const QString &line);
 private:
+    // Сведения о найденном соседе нужны для отправки сообщения на его личный порт.
     struct Peer { QString m_name; QHostAddress m_address; quint16 m_port; };
+    // Адрес и порт связывают подтверждение с получателем, время задаёт срок ожидания.
     struct Pending { QHostAddress m_address; quint16 m_port; qint64 m_started; };
     static QList<QHostAddress> broadcastTargets();
     void readSocket(QUdpSocket *socket);

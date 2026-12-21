@@ -1,3 +1,6 @@
+/**************************************************************************
+ * Снимок окна в отдельном тестовом профиле для проверки сборки.
+ *************************************************************************/
 #include "mainwindow.h"
 #include <QApplication>
 #include <QStandardPaths>
@@ -17,6 +20,7 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true);
     MainWindow window; window.show();
     qInfo() << "Platform:" << QGuiApplication::platformName() << "OS:" << QSysInfo::prettyProductName();
+    // Даём окну время отрисовать элементы до захвата изображения.
     QTimer::singleShot(1000, &window, [&] {
         const QString path = qEnvironmentVariable("QUOTES_SCREENSHOT");
         bool ok = !path.isEmpty() && window.grab().save(path);

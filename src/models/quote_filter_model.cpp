@@ -1,5 +1,6 @@
 #include "quote_filter_model.h"
 
+// Для алфавитной сортировки учитываем правила локали и игнорируем регистр.
 QuoteFilterModel::QuoteFilterModel(QObject *parent) : QSortFilterProxyModel(parent)
 {
     setSortCaseSensitivity(Qt::CaseInsensitive);
@@ -17,9 +18,10 @@ void QuoteFilterModel::setCategory(Category category)
     m_category = category;
     invalidateFilter();
 }
-// Категория вычисляется из текста; отдельная сущность или миграция БД не нужна.
+// При каждом изменении текста определяем категорию заново по длине строки.
 bool QuoteFilterModel::filterAcceptsRow(int row, const QModelIndex &parent) const
 {
+    // Индекс относится к исходному списку, даже если на экране уже действует фильтр.
     const auto text = sourceModel()->index(row, 0, parent).data().toString();
     const bool shortQuote = text.size() <= SHORT_QUOTE_LENGTH;
     return text.contains(m_query, Qt::CaseInsensitive)

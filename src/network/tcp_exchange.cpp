@@ -22,10 +22,13 @@ TcpExchange::TcpExchange(QObject *parent) : QTcpServer(parent)
                 continue;
             }
             watch(socket);
+            // Ограничиваем буфер на случай, если клиент так и не пришлёт конец строки.
             socket->setReadBufferSize(MAX_LINE_BYTES);
             connect(socket, &QTcpSocket::readyRead, this, [this, socket] {
+                // Неполная строка может продолжиться в следующем пакете.
                 if (!socket->canReadLine() && socket->bytesAvailable() < MAX_LINE_BYTES) return;
                 const auto line = socket->readLine();
+                // Закрываем соединение до запроса подтверждения у пользователя.
                 socket->disconnectFromHost();
                 const auto obj = QJsonDocument::fromJson(line).object();
                 const auto name = obj["name"].toString().trimmed();
@@ -51,6 +54,7 @@ void TcpExchange::watch(QTcpSocket *socket)
             emit logLine(socket->errorString());
         socket->deleteLater();
     });
+    // Сокет служит контекстом таймера. После удаления сокета вызов отменится.
     QTimer::singleShot(TIMEOUT_MS, socket, [this, socket] {
         emit logLine(QStringLiteral("Истекло время ожидания TCP."));
         socket->abort();

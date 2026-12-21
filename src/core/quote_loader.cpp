@@ -23,6 +23,7 @@ void QuoteLoader::load(const QString &path)
     QTextStream stream(&file);
     const QString suffix = QFileInfo(path).suffix().toLower();
     if (suffix == "json" || suffix == "xml") {
+        // Разбору JSON и XML нужен документ целиком, включая переносы внутри цитат.
         const QByteArray data = file.readAll();
         if (file.error() != QFileDevice::NoError) emit errorOccurred(file.errorString());
         else loadData(data, suffix);
@@ -30,6 +31,7 @@ void QuoteLoader::load(const QString &path)
     }
     stream.setEncoding(QStringConverter::Utf8);
     QStringList quotes;
+    // Для TXT одна непустая строка соответствует одной цитате.
     while (!stream.atEnd()) {
         if (QThread::currentThread()->isInterruptionRequested()) return;
         const QString quote = stream.readLine().trimmed();
@@ -42,11 +44,12 @@ void QuoteLoader::load(const QString &path)
     if (!QThread::currentThread()->isInterruptionRequested()) emit loaded(quotes);
 }
 
-// Разбор скачанных байтов в worker; ошибки не меняют модель.
+// Файл и ответ HTTP проходят одну и ту же проверку структуры JSON или XML.
 void QuoteLoader::loadData(const QByteArray &data, const QString &format)
 {
     if (QThread::currentThread()->isInterruptionRequested()) return;
     QStringList quotes; QString error;
+    // Разбор может занять время. Перед отправкой результата ещё раз проверим отмену.
     const bool ok = QuoteFormats::parse(data, format, quotes, &error);
     if (QThread::currentThread()->isInterruptionRequested()) return;
     if (ok) emit loaded(quotes); else emit errorOccurred(error);

@@ -25,11 +25,12 @@ void QuoteDelegate::setModelData(QWidget *editor, QAbstractItemModel *model,
                                 const QModelIndex &index) const
 {
     if (auto *lineEdit = qobject_cast<QLineEdit *>(editor)) {
-        // Пустая правка не заменяет прежнюю цитату; пробелы в непустом тексте сохраняются.
+        // Убираем пробелы только для проверки. В модель записываем исходный текст.
         if (!lineEdit->text().trimmed().isEmpty()) model->setData(index, lineEdit->text(), Qt::EditRole);
     }
 }
 
+// Размещаем редактор в прямоугольнике строки с учётом текущего размера списка.
 void QuoteDelegate::updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option,
                                         const QModelIndex &) const
 {

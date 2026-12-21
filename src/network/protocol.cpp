@@ -1,6 +1,7 @@
 #include "protocol.h"
 #include <QJsonDocument>
 
+// Одна строка JSON подходит и для датаграммы UDP, и для сообщения TCP.
 QByteArray Protocol::encode(const QJsonObject &packet)
 {
     return QJsonDocument(packet).toJson(QJsonDocument::Compact);
@@ -28,6 +29,7 @@ bool Protocol::decode(const QByteArray &data, QJsonObject *packet, QString *erro
     if (type != "hello" && type != "hello_ack" && type != "msg" && type != "ack" && type != "bye")
         return fail(QStringLiteral("Неизвестный тип пакета: %1").arg(type));
     if (type == "hello" || type == "hello_ack" || type == "msg") {
+        // Проверяем диапазон и целую часть до преобразования номера порта в quint16.
         const double port = obj["port"].toDouble(-1);
         if (!hasText("name") || !obj["port"].isDouble() || port < 1 || port > MAX_CHAT_PORT
             || port != int(port) || port == DISCOVERY_PORT)

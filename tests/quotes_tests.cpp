@@ -39,16 +39,20 @@
 #include <QFileDialog>
 #include <QGraphicsOpacityEffect>
 
-// Проверки библиотеки в изолированном профиле, включая окна и локальную сеть.
+/**************************************************************************
+ * Checks проверяет библиотеку в изолированном профиле Qt Test.
+ *************************************************************************/
 class Checks : public QObject {
     Q_OBJECT
 private slots:
+    // Каждый тест получает чистую базу и настройки своего профиля.
     void init() {
         QFile::remove(QuoteStore::filePath());
         QFile::remove(QuoteStore::legacyFilePath());
         QSettings s(QSettings::IniFormat, QSettings::UserScope,
             QCoreApplication::organizationName(), QCoreApplication::applicationName()); s.clear();
     }
+    // После ошибки разбора в выходном списке должны остаться прежние данные.
     void formats() {
         QStringList result; QString error;
         QVERIFY(QuoteFormats::parse(R"({"formatVersion":1,"quotes":[" First ","","Second"]})", "json",result,&error));
@@ -62,6 +66,7 @@ private slots:
         QCOMPARE(result,before);
         QVERIFY(!QuoteFormats::parse("<quotes version=\"2\"/>","xml",result,&error));
     }
+    // Проверяем точное совпадение после экспорта и чтения, включая повторы и переносы.
     void exportRoundTrip() {
         QTemporaryDir dir; QVERIFY(dir.isValid()); QString error; QStringList result;
         const QStringList source{QStringLiteral("Цитата <&> \"текст\""), QStringLiteral("Строка\nс переносом"), QStringLiteral("Повтор"), QStringLiteral("Повтор"), QStringLiteral("  Пробелы  "), QStringLiteral("")};
@@ -75,6 +80,7 @@ private slots:
         }
         QVERIFY(!QuoteFormats::save(dir.path(), "json", source, &error)); QVERIFY(!error.isEmpty());
     }
+    // Проверяем доставку с ACK и истечение срока ожидания у молчащего получателя.
     void udpExchangeAndTimeout() {
         auto freePort = [] { QUdpSocket s; s.bind(QHostAddress::AnyIPv4, 0, QUdpSocket::DontShareAddress); return s.localPort(); };
         UdpChat a, b; const auto pa = freePort(); auto pb = freePort(); while (pb == pa) pb = freePort();
@@ -91,6 +97,7 @@ private slots:
         QVERIFY(!a.sendMessage(QHostAddress::LocalHost, silent.localPort(), text, true, &error).isEmpty());
         QTRY_COMPARE_WITH_TIMEOUT(timeout.size(), 1, 5000);
     }
+    // Имитируем согласие получателя и проверяем текст в сигнале диалога.
     void udpDialogAcceptance() {
         QUdpSocket portPicker; QVERIFY(portPicker.bind(QHostAddress::AnyIPv4, 0)); const auto port = portPicker.localPort(); portPicker.close();
         UdpDialog dialog(QStringLiteral("Цитата")); dialog.show();
@@ -107,6 +114,7 @@ private slots:
         QTRY_COMPARE(accepted.size(), 1); QCOMPARE(accepted[0][0].toString(), QStringLiteral("Полученная цитата"));
         dialog.findChild<QPushButton *>("udpStop")->click(); dialog.close();
     }
+    // Проверяем ресурсы, отмену таймера и показ изначально выбранной цитаты.
     void resourcesAndReminder() {
         MainWindow w;
         QVERIFY(!w.windowIcon().pixmap(16).isNull());
@@ -123,6 +131,7 @@ private slots:
         QVERIFY(!timer->isActive());
         const auto selected = view->model()->index(1, 0);
         view->setCurrentIndex(selected);
+        // Ускоряем ожидание только после проверки штатного интервала в одну минуту.
         timer->setInterval(50);
         action->trigger();
         view->setCurrentIndex(view->model()->index(0, 0));
@@ -135,6 +144,7 @@ private slots:
         box->accept();
         w.close();
     }
+    // Два окна на разных портах передают цитату с переводом строки внутри JSON.
     void tcpDialogExchange() {
         const QString text = QStringLiteral("Цитата\nс переносом и <тегом>");
         UdpDialog receiver("Receiver"), sender(text);
@@ -160,6 +170,7 @@ private slots:
         QCOMPARE(accepted.first().first().toString(), text);
         for (auto *dialog : {&receiver, &sender}) dialog->findChild<QPushButton *>("udpStop")->click();
     }
+    // Проверяем сохранение повторов и восстановление полностью пустой библиотеки.
     void sqliteRoundTripAndEmpty() {
         QString error; QStringList result;
         const QStringList source{QStringLiteral("Цитата"),QStringLiteral("Цитата"),"Third"};
@@ -169,6 +180,7 @@ private slots:
         QVERIFY(QuoteStore::load(result,&error)); QVERIFY(result.isEmpty());
         QVERIFY(QSqlDatabase::connectionNames().isEmpty());
     }
+    // Ошибка второй вставки должна отменить изменения всей транзакции.
     void sqliteRollback() {
         QString error; QStringList result; const QStringList original{"Original"};
         QVERIFY(QuoteStore::save(original,&error));
@@ -181,6 +193,7 @@ private slots:
         QVERIFY(!QuoteStore::save({"Changed","FAIL"},&error));
         QVERIFY(QuoteStore::load(result,&error)); QCOMPARE(result,original);
     }
+    // Старый JSON импортируется один раз. Далее изменения читаются из SQLite.
     void legacyMigration() {
         QDir().mkpath(QFileInfo(QuoteStore::legacyFilePath()).absolutePath());
         QFile file(QuoteStore::legacyFilePath()); QVERIFY(file.open(QIODevice::WriteOnly));
@@ -190,6 +203,7 @@ private slots:
         QVERIFY(QuoteStore::save({"Updated"},&error));
         QVERIFY(QuoteStore::load(result,&error)); QCOMPARE(result,QStringList({"Updated"}));
     }
+    // Ждём сигнал из рабочего потока и сверяем непустые строки файла.
     void workerFileImport() {
         QTemporaryDir dir; QVERIFY(dir.isValid());
         QFile file(dir.filePath("quotes.txt")); QVERIFY(file.open(QIODevice::WriteOnly));
@@ -203,6 +217,7 @@ private slots:
         thread.quit(); thread.wait();
         QVERIFY(received); QCOMPARE(loaded.first().first().toStringList(),QStringList({"One","Two"}));
     }
+    // Локальный сервер позволяет проверить HTTP без доступа к внешнему сайту.
     void httpImport() {
         QTcpServer server; QVERIFY(server.listen(QHostAddress::LocalHost,0));
         const QByteArray body=R"({"formatVersion":1,"quotes":["HTTP quote"]})";
@@ -220,6 +235,7 @@ private slots:
         QSignalSpy errors(&downloader,&QuoteDownloader::errorOccurred);
         downloader.fetch(QUrl("file:///local")); QCOMPARE(errors.size(),1);
     }
+    // Повторно открываем окно и проверяем сохранённый текст и размер окна.
     void crudAndSettings() {
         {
             MainWindow window; window.show();
@@ -243,6 +259,7 @@ private slots:
         QCOMPARE(restored.findChild<QStringListModel *>("quoteModel")->index(0,0).data().toString(),QString("Saved quote"));
         QCOMPARE(restored.size(),QSize(800,600)); QVERIFY(restored.close());
     }
+    // Проверяем совместную работу редактора, таймера и загрузчика через интерфейс.
     void completeGuiWorkflow() {
         QTemporaryDir dir; MainWindow w; w.show(); w.activateWindow();
         QVERIFY(QTest::qWaitForWindowExposed(&w));
@@ -272,6 +289,7 @@ private slots:
         view->setCurrentIndex(view->model()->index(0, 0)); view->setFocus(); QTest::keyClick(view, Qt::Key_Delete);
         QCOMPARE(model->rowCount(), 8); QVERIFY(w.close());
     }
+    // После фильтрации и сортировки удаляться должна выбранная исходная строка.
     void searchFilterSortAndMappedDelete() {
         MainWindow w; w.show();
         auto *model = w.findChild<QStringListModel *>("quoteModel");
@@ -302,6 +320,7 @@ private slots:
         QVERIFY(w.findChild<QStatusBar *>("statusBar")->currentMessage().contains("0"));
         QVERIFY(w.close());
     }
+    // Проверяем сочетания клавиш, сохранение скрытых фильтром строк и журнал.
     void commandsAutosaveAndLog() {
         MainWindow w; w.show(); w.activateWindow(); QVERIFY(QTest::qWaitForWindowActive(&w));
         QCOMPARE(w.findChild<QMenuBar *>("mainMenu")->actions().size(), 4);
@@ -326,6 +345,7 @@ private slots:
         QVERIFY(!content.contains("Shortcut quote"));
         QVERIFY(w.close());
     }
+    // Временно запрещаем вставку в SQLite и проверяем повторное сохранение.
     void autosaveFailureKeepsData() {
         MainWindow w;
         auto *model = w.findChild<QStringListModel *>("quoteModel");
@@ -347,6 +367,7 @@ private slots:
         QVERIFY(QuoteStore::load(actual, &error)); QCOMPARE(actual.first(), QString("Pending change"));
         QVERIFY(w.close());
     }
+    // Проверяем пустую правку и быстрое переключение видимости метки.
     void invalidEditAndRapidActions() {
         QStringListModel model({"Original"}); QuoteDelegate delegate;
         QLineEdit editor; editor.setText("   ");
@@ -362,6 +383,7 @@ private slots:
         QVERIFY(!w.findChild<QTimer *>("quoteTimer")->isActive());
         QVERIFY(w.close());
     }
+    // При скрытии метки таймер останавливается, при показе создаётся одна метка.
     void visibilityAndTimer() {
         MainWindow window; window.show();
         auto *timer=window.findChild<QTimer *>("quoteTimer");
@@ -380,6 +402,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     QCoreApplication::setOrganizationName("QuotesTests");
     QCoreApplication::setApplicationName("Tests_"+QString::number(QCoreApplication::applicationPid()));
+    // Тесты создают и удаляют файлы только в изолированном профиле текущего процесса.
     QStandardPaths::setTestModeEnabled(true);
     Checks checks; const int result=QTest::qExec(&checks,argc,argv);
     QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).removeRecursively();

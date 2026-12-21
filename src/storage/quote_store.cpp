@@ -23,16 +23,20 @@ bool fail(QString *error, const QString &text)
     return false;
 }
 
-// RAII: соединение освобождается после уничтожения всех запросов.
+/**************************************************************************
+ * Connection управляет временем жизни одного соединения SQLite.
+ *************************************************************************/
 class Connection
 {
     Q_DISABLE_COPY(Connection)
 public:
     Connection() = default;
+    // Закрываем соединение и при обычном выходе, и при раннем возврате из-за ошибки.
     ~Connection()
     {
         if (!m_database.isValid()) return;
         m_database.close();
+        // Сбрасываем последнюю ссылку перед удалением именованного соединения из Qt.
         m_database = QSqlDatabase();
         QSqlDatabase::removeDatabase(m_name);
     }
@@ -44,6 +48,7 @@ public:
         const QString path = QuoteStore::filePath();
         if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()))
             return fail(error, QStringLiteral("Не удалось создать каталог данных."));
+        // Уникальное имя исключает конфликт с другим открытым соединением Qt.
         m_name = "quotes-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
         m_database = QSqlDatabase::addDatabase("QSQLITE", m_name);
         m_database.setDatabaseName(path);
@@ -64,6 +69,7 @@ bool schemaState(const QSqlDatabase &db, bool &initialize, QString *error)
     const int version = query.value(0).toInt();
     if (version == SCHEMA_VERSION) { initialize = false; return true; }
     if (version != 0) return fail(error, QStringLiteral("Неподдерживаемая версия базы цитат."));
+    // Нулевая версия бывает и у чужих баз. Инициализируем только пустую базу.
     if (!query.exec("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
         || !query.next()) return fail(error, query.lastError().text());
     if (query.value(0).toInt() != 0) return fail(error, QStringLiteral("Неизвестная структура базы цитат."));
@@ -97,7 +103,7 @@ bool readLegacy(QStringList &quotes, QString *error)
     return true;
 }
 
-// Замена всего списка атомарна: любой сбой откатывает транзакцию.
+// Записываем список целиком. При любой ошибке отменяем транзакцию.
 bool writeQuotes(QSqlDatabase &db, const QStringList &quotes, bool initialize, QString *error)
 {
     if (!db.transaction()) return fail(error, db.lastError().text());
@@ -108,10 +114,13 @@ bool writeQuotes(QSqlDatabase &db, const QStringList &quotes, bool initialize, Q
     QSqlQuery query(db);
     if (initialize && !query.exec("CREATE TABLE quotes(position INTEGER PRIMARY KEY CHECK(position>=0), text TEXT NOT NULL)"))
         return rollback(query.lastError().text());
+    // Удаление и вставки входят в одну транзакцию. При сбое вернётся прежний список.
     if (!query.exec("DELETE FROM quotes")) return rollback(query.lastError().text());
     if (!query.prepare("INSERT INTO quotes(position,text) VALUES(?,?)")) return rollback(query.lastError().text());
     for (int i = 0; i < quotes.size(); ++i) {
+        // Позиция сохраняет порядок, даже если несколько цитат имеют один текст.
         query.bindValue(0, i);
+        // Для поля NOT NULL заменяем отсутствующее значение QString пустой строкой.
         query.bindValue(1, quotes.at(i).isNull() ? QStringLiteral("") : quotes.at(i));
         if (!query.exec()) return rollback(query.lastError().text());
     }
@@ -122,12 +131,14 @@ bool writeQuotes(QSqlDatabase &db, const QStringList &quotes, bool initialize, Q
 }
 }
 
+// База хранится в профиле пользователя и доступна для записи независимо от пути к EXE.
 QString QuoteStore::filePath()
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return dir.isEmpty() ? QString() : QDir(dir).filePath("quotes.db");
 }
 
+// Путь прежнего сохранения нужен при первом переносе библиотеки в SQLite.
 QString QuoteStore::legacyFilePath()
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -142,6 +153,7 @@ bool QuoteStore::load(QStringList &quotes, QString *error)
     bool initialize;
     if (!schemaState(connection.m_database, initialize, error)) return false;
     if (initialize) {
+        // Если сохранения ещё нет, в новую базу попадут исходные цитаты.
         QStringList initial = quotes;
         if (!readLegacy(initial, error) || !writeQuotes(connection.m_database, initial, true, error)) return false;
         quotes = initial;
@@ -152,6 +164,7 @@ bool QuoteStore::load(QStringList &quotes, QString *error)
         return fail(error, query.lastError().text());
     QStringList loaded;
     while (query.next()) {
+        // Ожидаем непрерывные позиции от нуля и текст в каждой строке.
         if (query.value(0).toLongLong() != loaded.size() || query.value(2).toString() != "text")
             return fail(error, QStringLiteral("Повреждены данные цитат."));
         loaded.append(query.value(1).toString());
@@ -161,7 +174,7 @@ bool QuoteStore::load(QStringList &quotes, QString *error)
     return true;
 }
 
-// Запросы уничтожаются до RAII-соединения.
+// Перед записью проверяем схему, чтобы не заменить данные из другой версии базы.
 bool QuoteStore::save(const QStringList &quotes, QString *error)
 {
     Connection connection;

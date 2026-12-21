@@ -1,3 +1,6 @@
+/**************************************************************************
+ * QuoteLabel показывает текущую цитату в скруглённой рамке.
+ *************************************************************************/
 #ifndef QUOTELABEL_H
 #define QUOTELABEL_H
 
@@ -5,10 +8,11 @@
 #include <QLabel>
 #include <QPainter>
 
-// Метка текущей цитаты с собственной отрисовкой рамки.
+// Текст выводит QLabel. Рамку вокруг него виджет рисует самостоятельно.
 class QuoteLabel : public QLabel
 {
 public:
+    // Показываем цитату как обычный текст и оставляем отступ от рамки.
     QuoteLabel(const QString &text, QWidget *parent) : QLabel(text, parent)
     {
         setObjectName("quoteLabel");
@@ -42,6 +46,7 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(QPen(QColor("#3498db"), FRAME_WIDTH));
         painter.setBrush(Qt::NoBrush);
+        // Сдвигаем границу внутрь виджета, чтобы края линии не обрезались.
         painter.drawRoundedRect(QRectF(rect()).adjusted(FRAME_MARGIN, FRAME_MARGIN, -FRAME_MARGIN, -FRAME_MARGIN), FRAME_RADIUS, FRAME_RADIUS);
     }
 };

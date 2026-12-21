@@ -50,7 +50,7 @@ constexpr int REMINDER_INTERVAL_MS = 60000;
 constexpr int STATUS_MESSAGE_MS = 5000;
 }
 
-// Создаём прежнее окно и подключаем обработчики действий к единой модели.
+// Загружаем библиотеку и связываем модель с элементами главного окна.
 MainWindow::MainWindow(QWidget *parent)
     : QWidget(parent)
 {
@@ -81,6 +81,7 @@ MainWindow::MainWindow(QWidget *parent)
                 QStringLiteral("Ради денег люди готовы пойти на всё, даже на работу.")});
     QStringList savedQuotes = m_model->stringList();
     QString storageError;
+    // При сбое чтения оставляем исходные цитаты и блокируем перезапись повреждённого файла.
     m_storageUsable = QuoteStore::load(savedQuotes, &storageError);
     if (m_storageUsable) {
         m_model->setStringList(savedQuotes);
@@ -123,6 +124,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_proxy = new QuoteFilterModel(this);
     m_proxy->setObjectName("quoteProxy");
+    // Прокси меняет видимый порядок строк. В базе остаётся порядок исходной модели.
     m_proxy->setSourceModel(m_model);
     m_view->setModel(m_proxy);
     m_view->installEventFilter(this);
@@ -149,6 +151,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_proxy->setCategory(static_cast<QuoteFilterModel::Category>(index)); updateStatus();
     });
     connect(m_sort, &QComboBox::currentIndexChanged, this, [this](int index) {
+        // Столбец -1 отключает сортировку и возвращает исходную последовательность.
         m_proxy->sort(index == 0 ? -1 : 0, index == 2 ? Qt::DescendingOrder : Qt::AscendingOrder);
         AppLog::write(QStringLiteral("Изменён порядок отображения"));
     });
@@ -180,7 +183,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_saveTimer = new QTimer(this); m_saveTimer->setObjectName("autosaveTimer");
     m_saveTimer->setInterval(AUTOSAVE_INTERVAL_MS);
     connect(m_saveTimer, &QTimer::timeout, this, [this] {
-        // Не прерываем незавершённый редактор и не показываем модальное окно по таймеру.
+        // Пока открыт редактор, правка ещё не попала в модель.
         if (m_dirty && !m_view->findChild<QLineEdit *>()) saveLibrary();
     });
     m_saveTimer->start();
@@ -188,7 +191,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_timer->setObjectName("quoteTimer");
     m_timer->setInterval(QUOTE_INTERVAL_MS);
 
-    // The window is the context, so its destruction disconnects the lambdas.
+    // Окно служит контекстом соединений. При его уничтожении Qt отключит обработчики.
     connect(m_visibilityButton, &QPushButton::clicked, this, [this] { toggleQuote(); });
     connect(m_autoButton, &QPushButton::clicked, this, [this] { toggleAutoChange(); });
     connect(m_loadButton, &QPushButton::clicked, this, &MainWindow::chooseQuotesFile);
@@ -199,11 +202,12 @@ MainWindow::MainWindow(QWidget *parent)
     connect(autoShortcut, &QShortcut::activated, this, &MainWindow::toggleAutoChange);
     connect(m_timer, &QTimer::timeout, this, [this] {
         if (!m_quoteLabel || m_model->rowCount() == 0) return;
+        // После последней цитаты возвращаемся к первой. Пустой список исключён выше.
         m_index = (m_index + 1) % m_model->rowCount();
         updateQuote();
         qDebug() << "[TIMER] Quote changed, index:" << m_index;
     });
-    // Both the current quote and its list read the same data source.
+    // После правки в списке обновляем верхнюю метку из той же модели.
     connect(m_model, &QStringListModel::dataChanged, this, [this] {
         m_dirty = true; updateQuote(); updateStatus();
         AppLog::write(QStringLiteral("Изменены данные цитат"));
@@ -214,11 +218,14 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_loadThread = new QThread(this);
     m_loadThread->setObjectName("quoteLoadThread");
+    // У загрузчика нет родителя, иначе Qt не позволит перенести его в другой поток.
     m_loader = new QuoteLoader;
     m_loader->moveToThread(m_loadThread);
     connect(m_loadThread, &QThread::finished, m_loader, &QObject::deleteLater);
+    // Слот загрузчика выполнится в очереди рабочего потока.
     connect(this, &MainWindow::loadQuotesRequested, m_loader, &QuoteLoader::load, Qt::QueuedConnection);
     connect(this, &MainWindow::parseDownloadedQuotes, m_loader, &QuoteLoader::loadData, Qt::QueuedConnection);
+    // Готовый список передаём в поток интерфейса, где находится модель.
     connect(m_loader, &QuoteLoader::loaded, this, [this](const QStringList &quotes) {
         if (m_closing) return;
         setImportBusy(false);
@@ -258,7 +265,7 @@ MainWindow::MainWindow(QWidget *parent)
     updateStatus();
 }
 
-// Delete обрабатывается только для списка; внутри редактора строка редактируется обычно.
+// В списке Delete удаляет цитату, а в редакторе удаляет символ.
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_view && event->type() == QEvent::KeyPress) {
@@ -312,6 +319,7 @@ void MainWindow::setupReminder(QAction *action)
             m_status->showMessage(tr("Reminder cancelled."), STATUS_MESSAGE_MS);
             return;
         }
+        // Запоминаем сам текст, поскольку до срабатывания таймера строку могут удалить.
         m_reminderText = currentQuote();
         if (m_reminderText.trimmed().isEmpty()) {
             m_status->showMessage(tr("Choose a quote first."), STATUS_MESSAGE_MS);
@@ -346,23 +354,25 @@ void MainWindow::exchangeQuotes()
     dialog.exec();
 }
 
+// Останавливаем загрузку и при уничтожении окна без события закрытия.
 MainWindow::~MainWindow()
 {
     shutdownLoader();
 }
 
-// Отмена сети и ожидание завершения worker перед уничтожением окна.
+// Прерываем сетевой запрос и ждём завершения рабочего потока перед удалением окна.
 void MainWindow::shutdownLoader()
 {
     if (m_closing) return;
     m_closing = true;
     m_downloader->cancel();
+    // Загрузчик проверяет запрос прерывания между строками. quit() завершит цикл событий.
     m_loadThread->requestInterruption();
     m_loadThread->quit();
     m_loadThread->wait();
 }
 
-// Сохранение завершённой правки; при ошибке БД окно остаётся открытым.
+// Завершаем правку перед закрытием. Если запись не удалась, оставляем окно открытым.
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     // Потеря фокуса завершает редактирование строки перед сохранением модели.
@@ -406,7 +416,7 @@ void MainWindow::setImportBusy(bool busy)
     m_loadButton->setText(busy ? QStringLiteral("Загрузка…") : QStringLiteral("Загрузить цитаты"));
 }
 
-// URL передаётся сетевому компоненту, разбор выполняется в worker.
+// Сетевой компонент получает ответ, а рабочий поток разбирает его содержимое.
 void MainWindow::chooseQuotesUrl()
 {
     bool ok;
@@ -418,11 +428,11 @@ void MainWindow::chooseQuotesUrl()
     m_downloader->fetch(QUrl(url));
 }
 
-// Создание дочерней метки; при повторном показе запускается анимация.
+// При первом показе создаём метку сразу, при повторном плавно увеличиваем её непрозрачность.
 void MainWindow::showQuote(bool animated)
 {
     if (m_quoteLabel) return;
-    // The label belongs to the window and will also be deleted with it.
+    // Родителем метки служит окно. При закрытии оно освободит и видимую метку.
     m_quoteLabel = new QuoteLabel(m_model->index(m_index, 0).data().toString(), this);
     updateQuote();
     m_layout->insertWidget(1, m_quoteLabel.data(), 1);
@@ -436,6 +446,7 @@ void MainWindow::showQuote(bool animated)
         fade->setStartValue(0.0);
         fade->setEndValue(1.0);
         fade->setEasingCurve(QEasingCurve::OutQuad);
+        // Qt удалит завершившуюся анимацию. При раннем скрытии её освободит сама метка.
         fade->start(QAbstractAnimation::DeleteWhenStopped);
     }
 }
@@ -460,7 +471,7 @@ void MainWindow::toggleQuote()
     m_layout->removeWidget(m_quoteLabel.data());
     m_quoteLabel->hide();
     m_quoteLabel->deleteLater();
-    // Treat the label as hidden immediately, before DeferredDelete is processed.
+    // Обнуляем указатель сразу, чтобы повторный клик не обратился к старой метке.
     m_quoteLabel.clear();
     AppLog::write(QStringLiteral("Цитата скрыта"));
     m_visibilityButton->setText(QStringLiteral("Показать цитату"));
@@ -504,7 +515,7 @@ void MainWindow::appendQuotes(const QStringList &quotes)
     AppLog::write(QStringLiteral("Добавлено цитат: %1").arg(quotes.size()));
 }
 
-// Пустой ввод не создаёт строку; новая цитата становится видимой.
+// После добавления непустой цитаты сбрасываем фильтры и выделяем новую строку.
 void MainWindow::addQuote()
 {
     bool ok;
@@ -517,6 +528,7 @@ void MainWindow::addQuote()
     }
     appendQuotes({text});
     m_search->clear(); m_category->setCurrentIndex(0);
+    // После сортировки новая цитата может оказаться в середине списка.
     m_view->setCurrentIndex(m_proxy->mapFromSource(m_model->index(m_model->rowCount() - 1, 0)));
 }
 
@@ -528,6 +540,7 @@ void MainWindow::removeQuote()
         QMessageBox::information(this, QStringLiteral("Удаление"), QStringLiteral("Выберите цитату в списке."));
         return;
     }
+    // Номер видимой строки после сортировки может отличаться от номера в модели.
     const QPersistentModelIndex source = m_proxy->mapToSource(index);
     if (QMessageBox::question(this, QStringLiteral("Удаление"), QStringLiteral("Удалить выбранную цитату?"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
@@ -535,13 +548,14 @@ void MainWindow::removeQuote()
     const int row = source.row();
     if (!m_model->removeRow(row)) return;
     AppLog::write(QStringLiteral("Удалена цитата"));
+    // При удалении более ранней строки текущая цитата сдвигается на одну позицию.
     if (row < m_index) --m_index;
     if (m_index >= m_model->rowCount()) m_index = 0;
     if (!m_model->rowCount()) stopAutoChange();
     updateQuote();
 }
 
-// Четыре небольших меню и стандартные сочетания не дублируют логику кнопок.
+// Назначаем командам меню те же обработчики, что и кнопкам панели.
 void MainWindow::setupCommands()
 {
     auto *menu = new QMenuBar(this); menu->setObjectName("mainMenu");
@@ -594,6 +608,7 @@ bool MainWindow::saveLibrary(bool notify)
     QString error;
     if (!m_storageUsable) error = QStringLiteral("Исходное сохранение повреждено; перезапись заблокирована.");
     else if (!m_dirty || QuoteStore::save(m_model->stringList(), &error)) {
+        // При ошибке записи флаг останется установленным для следующей попытки.
         m_dirty = false; updateStatus();
         m_status->showMessage(QStringLiteral("Сохранено в %1").arg(QTime::currentTime().toString("HH:mm:ss")), STATUS_MESSAGE_MS);
         AppLog::write(QStringLiteral("Библиотека сохранена")); return true;

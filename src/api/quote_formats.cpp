@@ -10,10 +10,11 @@ namespace {
 constexpr int FORMAT_VERSION = 1;
 }
 
-// Проверка формата до изменения результата: ошибка не оставляет частичный импорт.
+// Проверяем версию документа и тип каждой цитаты перед импортом.
 bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringList &quotes, QString *error)
 {
     auto fail = [&](const QString &message) { if (error) *error = message; return false; };
+    // Копим строки отдельно, чтобы ошибка в конце файла не меняла библиотеку.
     QStringList loaded;
     if (format.toLower() == "json") {
         QJsonParseError parseError;
@@ -36,6 +37,7 @@ bool QuoteFormats::parse(const QByteArray &data, const QString &format, QStringL
             const QString text = xml.readElementText();
             loaded.append(text);
         }
+        // Дочитываем документ, чтобы заметить лишние элементы после закрывающего тега.
         while (!xml.atEnd()) xml.readNext();
         if (xml.hasError()) return fail(xml.errorString());
     } else return fail(QStringLiteral("Поддерживаются JSON и XML."));
@@ -60,6 +62,7 @@ bool QuoteFormats::save(const QString &path, const QString &format, const QStrin
         xml.writeEndElement(); xml.writeEndDocument();
         if (xml.hasError()) return fail(QStringLiteral("Не удалось сформировать XML."));
     } else return fail(QStringLiteral("Поддерживаются JSON и XML."));
+    // Временный файл заменит предыдущую копию только при успешном commit().
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
         return fail(QStringLiteral("Не удалось сохранить файл: %1").arg(file.errorString()));
