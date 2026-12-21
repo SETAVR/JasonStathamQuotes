@@ -32,7 +32,7 @@ cmake --install build --config Release --prefix "полный/путь/dist/wind
 - [Соответствие этапам семестра](docs/checkpoints.md)
 - [История версий](CHANGELOG.md)
 - [Отчёт по лабораторной № 18 (Word)](docs/lab18-report.docx)
-- [Презентация защиты, 6 слайдов](docs/project-presentation.pptx)
+
 
 ## Финальная интеграция — лабораторная № 18
 
