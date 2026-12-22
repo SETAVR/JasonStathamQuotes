@@ -7,7 +7,7 @@
 - **Windows x64** — дважды щёлкните `dist/windows/JasonStathamQuotes.exe`.
 - **Linux x86_64** — откройте терминал в `dist/linux/` и выполните `./JasonStathamQuotes` или `./run.sh`. Если при копировании сбросились права, сначала выполните `chmod +x JasonStathamQuotes run.sh`. [Зависимости Ubuntu 22.04](linux-runtime.md).
 
-В [архивах прежней сборки v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) исполняемые файлы лежат в подпапке `bin`.
+[Скачать архивы для Windows и Linux](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3.1). После распаковки исполняемый файл находится в корне папки приложения.
 
 ## Работа с цитатами
 

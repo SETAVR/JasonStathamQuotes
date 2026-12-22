@@ -1,5 +1,7 @@
 # Запуск в Linux
 
+[Скачать сборку Linux x86_64 (TAR.GZ)](https://github.com/SETAVR/JasonStathamQuotes/releases/download/v1.3.1/JasonStathamQuotes-linux-v1.3.1.tar.gz). Распакуйте архив целиком.
+
 Откройте терминал в папке приложения и запустите программу.
 
 ```sh

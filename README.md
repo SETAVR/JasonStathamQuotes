@@ -2,14 +2,14 @@
 
 Сквозной проект по дисциплине «Основы кроссплатформенного программирования». Приложение Qt/C++ для просмотра, добавления, редактирования и удаления шуточных цитат. Поддерживает автосмену, импорт TXT/JSON/XML и HTTP/HTTPS, экспорт JSON/XML, напоминание о цитате через минуту, обмен по UDP и TCP, хранит библиотеку в SQLite, настройки — через QSettings.
 
-## Установка и запуск v1.3
+## Установка и запуск
 
-В собранном проекте программа запускается из папки своей ОС.
+Скачайте архив для своей ОС из [выпуска v1.3.1](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3.1) и распакуйте его целиком. Приложение запускается прямо из папки распаковки.
 
-- **Windows x64** — откройте `dist/windows/JasonStathamQuotes.exe`.
-- **Linux x86_64** — из `dist/linux/` выполните `./JasonStathamQuotes` или `./run.sh`. [Зависимости Linux](docs/linux-runtime.md).
+- [Windows x64, ZIP](https://github.com/SETAVR/JasonStathamQuotes/releases/download/v1.3.1/JasonStathamQuotes-windows-v1.3.1.zip) — запустите `JasonStathamQuotes.exe`.
+- [Linux x86_64, TAR.GZ](https://github.com/SETAVR/JasonStathamQuotes/releases/download/v1.3.1/JasonStathamQuotes-linux-v1.3.1.tar.gz) — выполните `./JasonStathamQuotes` или `./run.sh`. [Зависимости Linux](docs/linux-runtime.md).
 
-При переносе копируйте папку целиком. В [архивах прежней сборки v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) исполняемые файлы находятся в подпапке `bin`.
+При сборке из исходников эти файлы устанавливаются в [dist/windows](dist/windows/) и [dist/linux](dist/linux/). Для переноса на другой компьютер копируйте папку своей ОС целиком.
 
 **Visual Studio:** [подготовка решения и запуск по F5](docs/visual-studio.md). В нашей папке можно выполнить `Prepare-VisualStudio.cmd`; решение появится в `out/vs/`.
 

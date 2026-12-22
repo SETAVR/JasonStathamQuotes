@@ -4,7 +4,7 @@
 
 Откройте `dist/windows/JasonStathamQuotes.exe`. Оставьте рядом с ним DLL, `qt.conf` и папку `plugins`. Для запуска готовой программы Qt и Visual Studio устанавливать не нужно.
 
-В [архиве прежней сборки v1.3](https://github.com/SETAVR/JasonStathamQuotes/releases/tag/v1.3) файл `JasonStathamQuotes.exe` лежит в подпапке `bin`.
+[Скачать готовую сборку Windows x64](https://github.com/SETAVR/JasonStathamQuotes/releases/download/v1.3.1/JasonStathamQuotes-windows-v1.3.1.zip). Распакуйте архив целиком и запустите `JasonStathamQuotes.exe`.
 
 ## Подготовка решения
 
